@@ -1,0 +1,6 @@
+project_id           = "your-project-id"
+github_repository_id = "123456789"
+owner                = "user:you@example.com"
+# For the budget alert, in the billing account's own currency:
+# billing_account = "your billing account ID"
+# monthly_budget  = 500

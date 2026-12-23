@@ -1,0 +1,13 @@
+apiVersion: skaffold/v4beta7
+kind: Config
+metadata:
+  name: railway
+profiles:
+  - name: staging
+    manifests:
+      rawYaml: [staging.yaml]
+  - name: production
+    manifests:
+      rawYaml: [production.yaml]
+deploy:
+  cloudrun: {}

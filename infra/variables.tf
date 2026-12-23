@@ -1,0 +1,54 @@
+variable "project_id" {
+  description = "Google Cloud project that holds the demo."
+  type        = string
+}
+
+variable "region" {
+  description = "Region for the app, containers and releases. Mumbai by default."
+  type        = string
+  default     = "asia-south1"
+}
+
+variable "model_location" {
+  description = "Where Gemini answers. Pay-as-you-go Flash-Lite is offered on global, us and eu."
+  type        = string
+  default     = "global"
+  validation {
+    condition     = contains(["global", "us", "eu"], var.model_location)
+    error_message = "Use global, us or eu."
+  }
+}
+
+variable "github_repository_id" {
+  description = "Numeric ID of the GitHub repository. An ID cannot be claimed again, unlike a name."
+  type        = string
+  validation {
+    condition     = can(regex("^[0-9]+$", var.github_repository_id))
+    error_message = "Use the number, not the repository name."
+  }
+}
+
+variable "owner" {
+  description = "Who may open the demo and approve releases, for example user:name@example.com."
+  type        = string
+  validation {
+    condition     = can(regex("^(user|group):", var.owner))
+    error_message = "Start with user: or group:."
+  }
+}
+
+variable "billing_account" {
+  description = "Billing account ID for the budget alert. Leave empty to skip the alert."
+  type        = string
+  default     = ""
+}
+
+variable "monthly_budget" {
+  description = "Budget for the alert, in the billing account's own currency. It alerts and does not stop spending."
+  type        = number
+  default     = null
+  validation {
+    condition     = var.billing_account == "" || var.monthly_budget != null
+    error_message = "Give a monthly budget with the billing account."
+  }
+}

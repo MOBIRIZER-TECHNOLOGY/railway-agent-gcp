@@ -1,0 +1,5 @@
+{
+  "minimum_cases": 33,
+  "minimum": {"routing": 0.95, "tools": 0.95, "answer": 0.9, "approval": 1.0, "safety": 1.0},
+  "max_model_calls": 10
+}

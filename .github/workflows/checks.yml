@@ -1,0 +1,70 @@
+name: Checks
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_call:
+  workflow_dispatch:
+    inputs:
+      simulate_regression:
+        description: Remove the food agent and expect the evaluation to fail
+        type: boolean
+        default: false
+permissions:
+  contents: read
+jobs:
+  assistant:
+    name: Tests and evaluation
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+          cache: pip
+      - run: python -m pip install -r requirements-dev.txt
+      - run: python -m pytest -q
+      - name: Evaluate the agents with the stand-in model
+        env:
+          BREAK: ${{ inputs.simulate_regression }}
+        run: |
+          if [[ "$BREAK" == "true" ]]; then
+            python -m evals.run --simulate-regression
+          else
+            python -m evals.run
+          fi
+      - if: always()
+        run: test -f reports/summary.md && cat reports/summary.md >> "$GITHUB_STEP_SUMMARY"
+      - name: Scan the code and its packages
+        run: |
+          python -m bandit -q -r railway web -ll
+          python -m pip_audit -r requirements.txt
+  container:
+    name: Container starts and answers
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: docker build -t railway-demo .
+      - run: bash scripts/check_container.sh railway-demo
+  infrastructure:
+    name: Google Cloud setup files are valid
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: hashicorp/setup-terraform@dfe3c3f87815947d99a8997f908cb6525fc44e9e
+        with:
+          terraform_version: "1.13.5"
+      - run: |
+          terraform -chdir=infra fmt -check -diff
+          terraform -chdir=infra init -backend=false -input=false
+          terraform -chdir=infra validate
+          terraform -chdir=infra test

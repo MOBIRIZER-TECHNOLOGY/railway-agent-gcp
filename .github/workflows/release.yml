@@ -1,0 +1,58 @@
+# Started by hand, on main only. It puts a tested container in staging.
+# Production waits for a person to approve it in Cloud Deploy.
+name: Release to Google Cloud
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency: railway-release
+jobs:
+  checks:
+    if: github.ref == 'refs/heads/main'
+    uses: ./.github/workflows/checks.yml
+  release:
+    needs: checks
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    permissions:
+      contents: read
+      id-token: write # lets this job ask GitHub for its short-lived token
+    env:
+      PROJECT: ${{ vars.GCP_PROJECT }}
+      REGION: ${{ vars.GCP_REGION }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: "3.12"
+      - run: python -m pip install -r requirements.txt
+      - uses: google-github-actions/auth@7c6bc770dae815cd3e89ee6cdf493a5fab2cc093 # v3.0.0
+        with:
+          project_id: ${{ vars.GCP_PROJECT }}
+          workload_identity_provider: ${{ vars.GCP_IDENTITY_PROVIDER }}
+          service_account: ${{ vars.GCP_SERVICE_ACCOUNT }}
+      # Before the first release, replace v3 with the commit it points to.
+      - uses: google-github-actions/setup-gcloud@aa5489c8933f4cc7a4f7d45035b3b1440c9c10db # v3.0.1
+      - name: Evaluate the agents on Gemini
+        env:
+          GOOGLE_GENAI_USE_ENTERPRISE: "TRUE"
+          GOOGLE_CLOUD_PROJECT: ${{ vars.GCP_PROJECT }}
+          GOOGLE_CLOUD_LOCATION: ${{ vars.GCP_MODEL_LOCATION }}
+        run: python -m evals.run --model gemini-3.5-flash-lite
+      - if: always()
+        run: test -f reports/summary.md && cat reports/summary.md >> "$GITHUB_STEP_SUMMARY"
+      - name: Upload the container and create the release
+        run: |
+          image="$REGION-docker.pkg.dev/$PROJECT/railway/railway"
+          gcloud auth configure-docker "$REGION-docker.pkg.dev" --quiet
+          docker build -t "$image:$GITHUB_SHA" .
+          bash scripts/check_container.sh "$image:$GITHUB_SHA"
+          docker push "$image:$GITHUB_SHA"
+          exact=$(docker inspect --format '{{index .RepoDigests 0}}' "$image:$GITHUB_SHA")
+          gcloud deploy releases create "r-${GITHUB_SHA::7}-$GITHUB_RUN_NUMBER" \
+            --project="$PROJECT" --region="$REGION" --delivery-pipeline=railway \
+            --source=deploy --gcs-source-staging-dir="gs://$PROJECT-railway-releases/source" \
+            --images="railway-image=$exact"
+          echo "In staging. Production waits for approval in Cloud Deploy." >> "$GITHUB_STEP_SUMMARY"

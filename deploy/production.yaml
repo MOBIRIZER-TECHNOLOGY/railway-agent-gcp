@@ -1,0 +1,38 @@
+apiVersion: serving.knative.dev/v1
+kind: Service
+metadata:
+  name: railway-production
+spec:
+  template:
+    metadata:
+      annotations:
+        # One copy, because conversations are kept in memory in this demo. It drops to zero when idle.
+        autoscaling.knative.dev/maxScale: "1"
+    spec:
+      serviceAccountName: app@example.iam.gserviceaccount.com # from-param: ${service_account}
+      containerConcurrency: 20
+      timeoutSeconds: 60
+      containers:
+        - image: railway-image
+          ports:
+            - containerPort: 8080
+          resources:
+            limits:
+              cpu: "1"
+              memory: 1Gi
+          startupProbe:
+            httpGet:
+              path: /health
+            periodSeconds: 3
+            failureThreshold: 20
+          env:
+            - name: RAILWAY_MODEL
+              value: gemini-3.5-flash-lite
+            - name: RAILWAY_TRACE
+              value: cloud
+            - name: GOOGLE_GENAI_USE_ENTERPRISE
+              value: "TRUE"
+            - name: GOOGLE_CLOUD_PROJECT
+              value: example # from-param: ${project}
+            - name: GOOGLE_CLOUD_LOCATION
+              value: global # from-param: ${model_location}

@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Railway assistant demo</title>
+<style>
+  :root { color-scheme: light dark; --line: light-dark(#d8dce2, #333a45); --soft: light-dark(#f3f5f8, #1b2028);
+          --ink: light-dark(#16191e, #e8ebf0); --quiet: light-dark(#59616e, #9ea7b5); --brand: light-dark(#0b57d0, #8ab4f8); }
+  * { box-sizing: border-box }
+  body { margin: 0 auto; max-width: 720px; min-height: 100dvh; display: flex; flex-direction: column;
+         padding: 16px; font: 16px/1.5 system-ui, sans-serif; color: var(--ink); background: light-dark(#fff, #12151a) }
+  h1 { font-size: 20px; margin: 0 }
+  .note { color: var(--quiet); font-size: 14px; margin: 4px 0 16px }
+  #log { flex: 1; display: flex; flex-direction: column; gap: 12px }
+  .you { align-self: flex-end; background: var(--brand); color: light-dark(#fff, #10131a); border-radius: 14px; padding: 8px 14px; max-width: 85% }
+  .bot { border: 1px solid var(--line); border-radius: 14px; padding: 10px 14px; overflow-wrap: anywhere }
+  details { margin-top: 6px; color: var(--quiet); font-size: 14px }
+  summary { cursor: pointer }
+  ol { margin: 6px 0 0; padding-left: 20px }
+  #ideas { display: flex; flex-wrap: wrap; gap: 8px; margin: 16px 0 12px }
+  button { font: inherit; border: 1px solid var(--line); border-radius: 999px; background: var(--soft); color: inherit; padding: 8px 14px; cursor: pointer }
+  form { display: flex; gap: 8px }
+  input { flex: 1; min-width: 0; font: inherit; padding: 10px 14px; border: 1px solid var(--line); border-radius: 999px; background: transparent; color: inherit }
+  form button { background: var(--brand); color: light-dark(#fff, #10131a); border-color: transparent }
+</style>
+<h1>Railway assistant demo</h1>
+<p class="note">Made-up trains and tickets. <span id="model"></span></p>
+<div id="log" aria-live="polite"></div>
+<div id="ideas"></div>
+<form><input id="text" aria-label="Your question" placeholder="Ask about a PNR, train, ticket or meal" autocomplete="off" maxlength="500" required><button>Ask</button></form>
+<script>
+const $ = id => document.getElementById(id);
+const add = (kind, text) => { const e = document.createElement('div'); e.className = kind; e.textContent = text; $('log').append(e); return e; };
+let busy = false;
+async function ask(text) {
+  if (busy) return;
+  busy = true;
+  add('you', text);
+  const bubble = add('bot', '…');
+  try {
+    const r = await fetch('/api/ask', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({text})});
+    const reply = await r.json();
+    bubble.textContent = reply.text || 'Please send a shorter question.';
+    if (reply.steps?.length) {
+      const d = document.createElement('details'), s = document.createElement('summary'), list = document.createElement('ol');
+      s.textContent = `How it answered: ${reply.steps.length} steps, ${reply.model_calls} model calls`;
+      for (const step of reply.steps) {
+        const li = document.createElement('li');
+        li.textContent = `${step.agent} → ${step.calls} ${JSON.stringify(step.with)}`;
+        list.append(li);
+      }
+      d.append(s, list); bubble.append(d);
+    }
+  } catch { bubble.textContent = 'The assistant is unavailable right now.'; }
+  busy = false;
+  $('text').focus();
+  bubble.scrollIntoView({block: 'end'});
+}
+document.querySelector('form').onsubmit = e => { e.preventDefault(); const t = $('text').value.trim(); $('text').value = ''; if (t) ask(t); };
+for (const idea of ['PNR status for 2342', 'Where is train 12301 and how late is it?', 'Book Patna to Delhi on 2027-01-25 and check PNR 4521', 'confirm']) {
+  const b = document.createElement('button'); b.textContent = idea; b.onclick = () => ask(idea); $('ideas').append(b);
+}
+fetch('/health').then(r => r.json()).then(h => $('model').textContent = h.model === 'stand-in' ? 'Running on a rule-based stand-in, not an AI model.' : `Model: ${h.model}`);
+</script>

@@ -1,0 +1,3 @@
+google-adk[otel-gcp]==2.17.1
+fastapi
+uvicorn
