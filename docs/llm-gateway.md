@@ -2,7 +2,7 @@
 
 An LLM gateway stands between our apps and the AI model. Every call goes through it, so limits, cost and the choice of model sit in one place. Without it, each app has its own rules, and nobody sees the whole bill.
 
-**Where it stands:** built and tested against a fake Gemini. It is not on Google Cloud yet, and the live app calls Gemini directly.
+**Where it stands:** live since December 24, 2026. The app's calls to Gemini go through it.
 
 ## What it does
 
@@ -37,7 +37,7 @@ A gateway holds the way to every model, so it is worth this care. A client with 
 
 ## Put it on Google Cloud, once
 
-**Not run yet** when this page was written. It costs nothing at demo use. In Cloud Shell, in the `railway-agent-gcp` folder, after `git pull`:
+**Done on December 24, 2026.** It costs nothing at demo use. In Cloud Shell, in the `railway-agent-gcp` folder, after `git pull`:
 
 ```bash
 export PROJECT=railway-agent-demo REGION=asia-south1
@@ -66,6 +66,10 @@ Then send the app's calls through it:
 export GATEWAY=$(gcloud run services describe railway-gateway --region=$REGION --format='value(status.url)')
 gcloud run services update railway-staging --region=$REGION --update-env-vars=RAILWAY_GATEWAY_URL=$GATEWAY
 ```
+
+**What we saw:** eight test questions made 32 calls and cost $0.0063 together. One call from the live app took 0.8 seconds. Its line in the log held the app's name, the tokens and the cost, and no word of the question.
+
+**If `docker push` fails in Cloud Shell** with "connection refused", let [Cloud Build](machine-learning.md#put-the-router-on-cloud-run) make the image instead. We had to.
 
 Ask one question on the page, then look at the day's numbers:
 

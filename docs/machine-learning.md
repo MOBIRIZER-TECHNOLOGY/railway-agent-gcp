@@ -4,8 +4,8 @@ Not every job needs a large AI model. A fare is a number, so a small model of ou
 
 | Model | Its job | Where it stands |
 | --- | --- | --- |
-| Fare model, a linear regression | Estimates a fare from the distance, the class and the days before the trip | Trained, tested and registered. Not on Google Cloud yet |
-| BERT router, a small language model | Reads a question and picks the right agent, in place of Gemini | Written and tried with a toy model. The real training has not run yet |
+| Fare model, a linear regression | Estimates a fare from the distance, the class and the days before the trip | Live since December 24, 2026, as a private service |
+| BERT router, a small language model | Reads a question and picks the right agent, in place of Gemini | Trained on Google and registered as v1. 86% right on new questions, against 100% for Gemini. Not connected to the page yet |
 
 ## The path of a model, from data to users
 
@@ -77,7 +77,7 @@ The app never asks the registry. The version is chosen once, at promotion, and i
 
 ## Put the fare model on Google Cloud, once
 
-**Not run yet** when this page was written. It needs the image store from [automatic deploy](automatic-deploy.md), and costs nothing at demo use. In Cloud Shell, in the `railway-agent-gcp` folder, after `git pull`:
+**Done on December 24, 2026.** It needs the image store from [automatic deploy](automatic-deploy.md), and costs nothing at demo use. In Cloud Shell, in the `railway-agent-gcp` folder, after `git pull`:
 
 ```bash
 export PROJECT=railway-agent-demo REGION=asia-south1
@@ -125,7 +125,9 @@ export GOOGLE_GENAI_USE_ENTERPRISE=TRUE GOOGLE_CLOUD_PROJECT=$PROJECT GOOGLE_CLO
 python -m evals.run --model gemini-3.5-flash-lite
 ```
 
-If it says PASS, switch the fare agent on. Until this line runs, the app has no fare agent:
+**What we saw:** PASS. The 37 questions scored 100% on every check.
+
+After a PASS, switch the fare agent on. Until this line runs, the app has no fare agent:
 
 ```bash
 gcloud run services update railway-staging --region=$REGION --update-env-vars=RAILWAY_FARE_URL=$FARE
@@ -140,6 +142,22 @@ Gemini normally does two small jobs around each question: it picks the agent, an
 **When Gemini still decides:** BERT is less than 80% sure, the message holds two requests, it is a greeting, or the router doesn't answer. So the router can make a question cheaper, but it can't block one.
 
 **The switch:** the page has a choice, **Who picks the agent?** It shows only when the router is connected. Each answer then says who picked, how sure it was and how long it took. Gemini is the first choice until `RAILWAY_ROUTER=bert` is set.
+
+### Is it better than Gemini?
+
+No, not yet. Both got the same 72 questions, which BERT had never seen:
+
+| | Gemini 3.5 Flash-Lite | Our BERT, v1 |
+| --- | ---: | ---: |
+| Right agent | 100% | 86% |
+| Time for each question | 760 ms | 10 ms |
+| Cost of 1,000 picks | $0.16 | Nothing for each. Its service sleeps when nobody asks |
+
+BERT is sure enough to decide in 78% of the questions, and is right in 91% of those. So about 7 of 100 questions would go to the wrong agent. **Gemini therefore stays the first choice**, and BERT is there to show and compare.
+
+**What would make it better:** more training questions. It learned from 192, and a real service would have thousands from its own log.
+
+**How to say it to a client:** "A small model of your own is much faster and costs almost nothing, but only good data makes it as accurate. We measure both on the same questions, and switch only when the numbers say so."
 
 ### How it is trained
 
@@ -160,7 +178,7 @@ It needs no graphics card. `--tiny` tries the same steps with a toy model, which
 
 ### Train it once on Google
 
-**Not run yet.** This is what a team would use when a PC is too small, or when training must run on a schedule. The job rents one computer, trains, writes the files to the bucket and gives the computer back.
+**Done on December 24, 2026. It took 12 minutes.** This is what a team would use when a PC is too small, or when training must run on a schedule. The job rents one computer, trains, writes the files to the bucket and gives the computer back.
 
 **What it costs:** Google lists the machine at about $0.15 an hour. The job is stopped after 40 minutes at the latest, so expect about 10 cents, with a little more for its disk.
 
@@ -200,7 +218,7 @@ gcloud ai custom-jobs list --region=$REGION --limit=1 --format='value(name,state
 This tests the finished file once more, keeps it in MLflow, and promotes it if it is good enough:
 
 ```bash
-python3 -m venv .venv-train && .venv-train/bin/pip install -q mlflow onnxruntime tokenizers
+python3 -m venv .venv-train && .venv-train/bin/pip install -q mlflow onnxruntime 'tokenizers<0.24'
 gcloud storage cp -r gs://$BUCKET/router/runs/$RUN /tmp/router
 .venv-train/bin/python -m training.router --register /tmp/router
 ```
@@ -229,7 +247,7 @@ gcloud ai models upload --region=$REGION --display-name=railway-router --version
 
 ### Put the router on Cloud Run
 
-After `champion.json` is on `main`. The service reads the bucket and can't change it:
+After `champion.json` is on `main`. The service reads the bucket and can't change it. Cloud Build makes the image, because `docker push` from Cloud Shell kept failing for us:
 
 ```bash
 export ROUTER_SA=railway-router@$PROJECT.iam.gserviceaccount.com IMAGE=$REGION-docker.pkg.dev/$PROJECT/railway-live/router:first
@@ -237,7 +255,11 @@ export SA=railway-app@$PROJECT.iam.gserviceaccount.com LIVE=railway-live-deploy@
 gcloud iam service-accounts create railway-router
 gcloud storage buckets add-iam-policy-binding gs://$BUCKET \
   --member=serviceAccount:$ROUTER_SA --role=roles/storage.objectViewer --format='value(etag)'
-docker build -t $IMAGE -f services/router/Dockerfile . && docker push $IMAGE
+cat > /tmp/build.yaml <<END
+steps: [{name: gcr.io/cloud-builders/docker, args: [build, -t, $IMAGE, -f, services/router/Dockerfile, .]}]
+images: [$IMAGE]
+END
+gcloud builds submit . --config=/tmp/build.yaml --quiet
 gcloud run deploy railway-router --image $IMAGE --region $REGION --no-allow-unauthenticated \
   --service-account $ROUTER_SA --max-instances 1 --memory 1Gi --timeout 30 \
   --add-volume=name=models,type=cloud-storage,bucket=$BUCKET,readonly=true \
@@ -252,7 +274,7 @@ gcloud run services update railway-staging --region=$REGION \
   --update-env-vars=RAILWAY_ROUTER_URL=$(gcloud run services describe railway-router --region=$REGION --format='value(status.url)')
 ```
 
-On GitHub, set the variable `GCP_MODELS` to `["fare", "router"]`, or `["router"]` without the fare model.
+On GitHub, set the variable `GCP_MODELS` to `["fare", "gateway", "router"]`.
 
 **What it costs:** the service sleeps when nobody asks, so it should stay in Cloud Run's free amount. The model file is a fraction of a gigabyte, which is under a cent a month to store. After a sleep, the first question waits some seconds.
 

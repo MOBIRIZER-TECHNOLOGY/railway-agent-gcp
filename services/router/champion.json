@@ -1,0 +1,17 @@
+{
+  "version": "railway-router v1",
+  "folder": "v1",
+  "base": "distilbert/distilbert-base-multilingual-cased",
+  "test": {
+    "accuracy": 0.861,
+    "questions": 72,
+    "decides_itself": 0.778,
+    "right_when_it_decides": 0.911,
+    "milliseconds": 9.6,
+    "megabytes": 136
+  },
+  "fingerprint": {
+    "model.onnx": "8cfcd9bfa7db9b92968c9eb66570b810aebb0befed7b9ff96938b5a0e9ae20b5",
+    "tokenizer.json": "3564bb27a5b787b8ce0e415d4961a19c682d6fc70c3dc92341d9c699e11d37f6"
+  }
+}

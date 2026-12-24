@@ -14,10 +14,10 @@ This guide follows the setup of the demo in the order it really happened, up to 
 | 11. Google sign-in, limits, MCP and Model Armor | A page that anyone may open safely | Live since December 24, with [these commands](go-live.md) |
 | 12. GitHub link | [Each change goes live by itself](automatic-deploy.md), with no stored key | Working since December 24. The first change went live by itself, after every check passed |
 | 13. Railway database | [Made-up trains, PNRs and fares in Firestore](railway-data.md) | Loaded, and in use since December 24 |
-| 14. Fare model | [Our own model, trained and registered in MLflow](machine-learning.md) | Written and tested. Not on Google Cloud yet |
-| 15. BERT router | [Our own small language model that picks the agent](machine-learning.md#the-bert-router), and one small training job on Google | Written. The real training has not run yet |
+| 14. Fare model | [Our own model, trained and registered in MLflow](machine-learning.md) | Live since December 24, 2026, as a private service |
+| 15. BERT router | [Our own small language model that picks the agent](machine-learning.md#the-bert-router), and one small training job on Google | Trained on Google: 86% right on new questions, against 100% for Gemini. Not connected to the page yet |
 | 16. Collector and Grafana | [Charts of speed, cost and errors, on a PC](dashboard.md) | Built and tested. Run it with one command |
-| 17. LLM gateway | [One door in front of Gemini](llm-gateway.md) for limits, logs and switching models | Built and tested with a fake Gemini. Not on Google Cloud yet |
+| 17. LLM gateway | [One door in front of Gemini](llm-gateway.md) for limits, logs and switching models | Live since December 24, 2026. The app's calls to Gemini go through it |
 | 18. Production | The released version, after an approval | Not done yet |
 
 ## Step 1: Create the project (done)

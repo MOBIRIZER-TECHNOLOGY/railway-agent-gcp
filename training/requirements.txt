@@ -5,3 +5,4 @@ torch
 transformers
 onnx
 onnxruntime
+tokenizers<0.24  # 1.0 dropped a call that services/router uses
