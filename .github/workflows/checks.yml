@@ -1,8 +1,6 @@
 name: Checks
-on:
+on: # deploy.yml runs these on main
   pull_request:
-  push:
-    branches: [main]
   workflow_call:
   workflow_dispatch:
     inputs:

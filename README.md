@@ -13,6 +13,7 @@ It runs in two ways:
 - [Go live](docs/go-live.md): the commands for the public version, the live checks and the costs.
 - [How it works](docs/how-it-works.md): where sign-in, limits, keys, security and MCP sit, with a picture.
 - [Change it from VS Code](docs/change-from-vs-code.md): one small change, from your PC to the released app.
+- [Automatic deploy](docs/automatic-deploy.md): how each change goes live by itself, and who can do it.
 - [Terraform and Kubernetes](docs/terraform-and-kubernetes.md): the same setup from files.
 - [Plan](docs/google-cloud-plan.md): what replaces what, running cost and choices.
 
@@ -62,7 +63,7 @@ Python 3.12, from this folder:
 | `tests/` | Tests. They cannot reach the internet, so they cannot cost money |
 | `infra/` | Terraform for the Google Cloud project |
 | `deploy/` | Cloud Run settings for staging and production |
-| `.github/workflows/` | `checks.yml` runs on every change. `release.yml` is started by hand |
+| `.github/workflows/` | `checks.yml` tests every change. `deploy.yml` puts a change on `main` live. `release.yml` is started by hand |
 
 Four rules are kept in code, not left to the model:
 

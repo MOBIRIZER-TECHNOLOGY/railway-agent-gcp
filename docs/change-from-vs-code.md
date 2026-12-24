@@ -59,23 +59,13 @@ We add one more example question to the page.
 15. If one is red, open it, fix the cause on your PC, and commit again. The checks start again by themselves.
 16. When all three are green, click **Merge pull request**.
 
-## Put the change live
+## The change goes live by itself
 
-There are two ways. Today only the first one works.
+After the merge, open **Actions > Deploy** on GitHub and watch. The pipeline repeats the checks, starts the new version beside the old one, tries it, and then sends everyone there. If something fails, the old version stays live. [Automatic deploy](automatic-deploy.md) explains each step, and how to go back.
 
-**Now, from Cloud Shell:** run `git pull` in the project folder, then steps 1 and 6 of [go live](go-live.md). Step 6 closes the page, so open it again with step 7.
+After a change to an agent's instructions, run the 33 questions on Gemini too, because the pipeline uses the free stand-in.
 
-**Later, through the pipeline**, once Terraform has made the GitHub link and Cloud Deploy:
-
-1. On GitHub, open **Actions > Release to Google Cloud**.
-2. Click **Run workflow** and leave the branch at `main`.
-3. The run repeats the checks and asks Gemini all 33 questions. It stops if the score is too low.
-4. It then puts the new version in staging.
-5. Open staging and try your change.
-6. In Google Cloud, open **Cloud Deploy > railway**, and promote the release to production.
-7. Click **Review**, then **Approve**. Nothing reaches production without this click.
-
-If a release goes wrong, open the pipeline in Cloud Deploy and choose **Roll back**.
+**For production, later:** Terraform makes a second pipeline that asks Gemini all 33 questions, then waits for a person to approve the release in Cloud Deploy.
 
 ## Where to change what
 

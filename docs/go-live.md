@@ -1,6 +1,6 @@
 # Go live: Google sign-in, daily limits and the public MCP server
 
-These commands put the new version on Cloud Run and open it to anyone. Run them in Cloud Shell, in the `railway-agent-gcp` folder, after `git pull`. **Not run yet** when this page was written.
+These commands put the new version on Cloud Run and open it to anyone. Run them in Cloud Shell, in the `railway-agent-gcp` folder, after `git pull`. After this first time, [each change goes live by itself](automatic-deploy.md).
 
 ## Before you start
 
@@ -10,7 +10,8 @@ The project owner makes the Google sign-in once, in the console, because it mean
 2. Open **Clients**, click **Create client** and pick **Web application**.
 3. Add these JavaScript origins: the app's address, `http://localhost:8080` and `http://localhost`.
 4. Add these redirect addresses: the app's address followed by `/auth/callback`, and `http://localhost:8080/auth/callback`.
-5. Open **Audience** and click **Publish app**, so that any Google account can sign in.
+5. Open **Branding** and fill in the app's address as the home page, and the same address followed by `/privacy` as the privacy policy. The Publish button stays grey without them.
+6. Open **Audience** and click **Publish app**, so that any Google account can sign in.
 
 One client covers the page and the MCP server. Google shows its secret once, so keep the window open until step 2 below.
 
@@ -52,7 +53,7 @@ gcloud projects add-iam-policy-binding $PROJECT --member=serviceAccount:$SA \
 gcloud firestore fields ttls update delete_after --collection-group=daily-counts --enable-ttl --async
 ```
 
-The last line lets Google delete old counts by itself.
+The last line lets Google delete old counts by itself. If the role line fails with “concurrent policy changes”, run it again. That happened to us once, and the second try worked.
 
 ## 4. Model Armor (you can leave it out)
 
@@ -82,7 +83,7 @@ python -m evals.run --model gemini-3.5-flash-lite --only pnr-6 ticket-7 --repeat
 python -m evals.run --model gemini-3.5-flash-lite
 ```
 
-Go on only if the second run says PASS. The first is a close look at the two questions that failed before.
+Go on only if the second run says PASS. On December 24, 2026 it did, with 100% on every check. The first run is a close look at the two questions that failed before, and all 10 tries passed.
 
 ## 6. Put it on Cloud Run, still private
 

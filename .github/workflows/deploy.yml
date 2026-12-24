@@ -1,0 +1,67 @@
+# Every change that reaches main goes live by itself, but only after the checks pass.
+# The new version first starts beside the old one and gets no visitors until its own checks pass too.
+# The deploy is skipped until the variables of docs/automatic-deploy.md are set.
+name: Deploy
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: deploy-live
+  cancel-in-progress: false
+jobs:
+  checks:
+    uses: ./.github/workflows/checks.yml
+  live:
+    name: Put it live
+    needs: checks
+    if: github.ref == 'refs/heads/main' && vars.GCP_LIVE_PROVIDER != ''
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      id-token: write # lets this job ask GitHub for its short-lived token
+    env:
+      PROJECT: ${{ vars.GCP_PROJECT }}
+      REGION: ${{ vars.GCP_REGION }}
+      SERVICE: railway-staging
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Build the container and try it here
+        run: |
+          image="$REGION-docker.pkg.dev/$PROJECT/railway-live/app:$GITHUB_SHA"
+          docker build -t "$image" .
+          bash scripts/check_container.sh "$image"
+          echo "IMAGE=$image" >> "$GITHUB_ENV"
+      - uses: google-github-actions/auth@7c6bc770dae815cd3e89ee6cdf493a5fab2cc093 # v3.0.0
+        with:
+          project_id: ${{ vars.GCP_PROJECT }}
+          workload_identity_provider: ${{ vars.GCP_LIVE_PROVIDER }}
+          service_account: ${{ vars.GCP_LIVE_ACCOUNT }}
+      - uses: google-github-actions/setup-gcloud@aa5489c8933f4cc7a4f7d45035b3b1440c9c10db # v3.0.1
+      - name: Start the new version beside the old one
+        run: |
+          gcloud auth configure-docker "$REGION-docker.pkg.dev" --quiet
+          docker push --quiet "$IMAGE"
+          exact=$(docker inspect --format '{{index .RepoDigests 0}}' "$IMAGE")
+          # Only the image changes. Settings, secrets and access stay as they are.
+          gcloud run services update "$SERVICE" --project="$PROJECT" --region="$REGION" \
+            --image="$exact" --no-traffic --tag=next --quiet
+          gcloud run services describe "$SERVICE" --project="$PROJECT" --region="$REGION" --format=json > "$RUNNER_TEMP/service.json"
+          {
+            echo "REVISION=$(jq -r .status.latestCreatedRevisionName "$RUNNER_TEMP/service.json")"
+            echo "NEXT=$(jq -r '.status.traffic[] | select(.tag == "next") | .url' "$RUNNER_TEMP/service.json")"
+            echo "LIVE=$(jq -r .status.url "$RUNNER_TEMP/service.json")"
+          } >> "$GITHUB_ENV"
+      - name: Check the new version before anyone sees it
+        run: bash scripts/check_live.sh "$NEXT" "$REVISION"
+      - name: Send everyone to the new version
+        run: gcloud run services update-traffic "$SERVICE" --project="$PROJECT" --region="$REGION" --to-latest --quiet
+      - name: Check the live page
+        run: |
+          bash scripts/check_live.sh "$LIVE" "$REVISION"
+          echo "Live now: $REVISION, from commit ${GITHUB_SHA::7}" >> "$GITHUB_STEP_SUMMARY"

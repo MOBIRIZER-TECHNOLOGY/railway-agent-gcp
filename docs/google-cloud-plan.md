@@ -36,7 +36,7 @@ Google renamed Vertex AI this year. Its documentation now says Gemini platform, 
 6. **Staging and release:** Cloud Deploy puts it in staging, then waits for approval. Done when a rejected release stays out and an approved one goes live.
 7. **Before real users:** saved chat history, load tests and a privacy review.
 
-Steps 1 to 4 are done with `gcloud`, and the Terraform files wait for their first run. Step 5 ran once and hasn't passed yet. [The result is here](how-it-works.md#the-test-on-real-gemini-as-it-stands).
+Steps 1 to 4 are done with `gcloud`, and the Terraform files wait for their first run. Step 5 passed at the second run. [The result is here](how-it-works.md#the-test-on-real-gemini).
 
 ## How GitHub connects without a stored key
 

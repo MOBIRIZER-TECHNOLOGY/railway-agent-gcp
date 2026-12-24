@@ -113,7 +113,7 @@ def privacy() -> FileResponse:
 
 @app.get("/health")
 def health() -> dict:
-    return {"status": "ok", "model": assistant.model}
+    return {"status": "ok", "model": assistant.model, "version": os.getenv("K_REVISION", "local")}
 
 
 @app.get("/api/start")

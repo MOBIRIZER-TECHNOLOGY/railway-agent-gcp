@@ -45,7 +45,7 @@ def test_the_page_opens_for_anyone(client):
     page = client.get("/")
     assert "Railway assistant test page" in page.text and page.headers["x-frame-options"] == "DENY"
     assert client.get("/privacy").status_code == 200
-    assert client.get("/health").json() == {"status": "ok", "model": "stand-in"}
+    assert client.get("/health").json() == {"status": "ok", "model": "stand-in", "version": "local"}
 
 
 def test_the_cookie_keeps_a_conversation(client):
