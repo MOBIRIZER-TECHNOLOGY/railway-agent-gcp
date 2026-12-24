@@ -37,7 +37,7 @@ python3 -m venv .venv && source .venv/bin/activate && pip install -q -r requirem
 GOOGLE_CLOUD_PROJECT=$PROJECT python -m railway.load_data
 ```
 
-It prints the number of records in each collection. Running it again writes the same ones and adds none.
+It prints the number of records in each collection. On December 24, 2026 it wrote all 785. Running it again writes the same ones and adds none.
 
 Then tell the running app to use them:
 

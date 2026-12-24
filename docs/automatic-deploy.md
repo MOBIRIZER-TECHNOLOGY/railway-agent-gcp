@@ -48,7 +48,7 @@ Be careful whom you let write to `main`. New code runs as the app, so it can rea
 
 ## Set it up, once
 
-Run this in Cloud Shell. **Not run yet** when this page was written. It costs nothing at demo use: the image store is free up to 0.5 GB, then about $0.10 a month for each GB, and old images are deleted.
+Run this in Cloud Shell. It was first run on December 24, 2026, and every command worked. It costs nothing at demo use: the image store is free up to 0.5 GB, then about $0.10 a month for each GB, and old images are deleted.
 
 ```bash
 export PROJECT=railway-agent-demo REGION=asia-south1 REPO_ID=1509360658
