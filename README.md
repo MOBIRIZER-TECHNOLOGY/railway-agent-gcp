@@ -12,7 +12,7 @@ It runs in two ways:
 Python 3.12, from this folder:
 
     python3.12 -m venv .venv
-    source .venv/bin/activate
+    source .venv/bin/activate           # Windows PowerShell: .venv\Scripts\Activate.ps1
     pip install -r requirements-dev.txt
     python demo.py                      # plays a sample conversation
     uvicorn web.app:app --port 8080     # then open http://localhost:8080
