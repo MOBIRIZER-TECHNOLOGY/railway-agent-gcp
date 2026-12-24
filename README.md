@@ -7,6 +7,8 @@ It runs in two ways:
 - **Stand-in:** simple rules take the place of the AI model. It is free and needs no Google account. It tests everything around the model, not how well a real model understands people.
 - **Gemini:** the same agents on Gemini 3.5 Flash-Lite. It needs a Google Cloud project with billing.
 
+Documents: [go live](docs/go-live.md).
+
 ## Open everything from here
 
 | Open | What it shows | Who can open it |
