@@ -7,6 +7,25 @@ It runs in two ways:
 - **Stand-in:** simple rules take the place of the AI model. It is free and needs no Google account. It tests everything around the model, not how well a real model understands people.
 - **Gemini:** the same agents on Gemini 3.5 Flash-Lite. It needs a Google Cloud project with billing.
 
+## Open everything from here
+
+| Open | What it shows | Who can open it |
+| --- | --- | --- |
+| [Local page](http://localhost:8080) | The test page on your own computer, while the app runs there | You, on that computer |
+| [App on Cloud Run](https://railway-staging-40546043912.asia-south1.run.app) | The same app on Google Cloud | Private for now: it answers 403 without sign-in |
+| [Google Cloud project](https://console.cloud.google.com/home/dashboard?project=railway-agent-demo) | The project's home page | Members of the project |
+| [Cloud Run](https://console.cloud.google.com/run/services?project=railway-agent-demo) | The running service, its versions and logs | Members of the project |
+| [Secret Manager](https://console.cloud.google.com/security/secret-manager?project=railway-agent-demo) | The names of the stored keys | Members of the project |
+| [Trace](https://console.cloud.google.com/traces/explorer?project=railway-agent-demo) | The path and time of each question | Members of the project |
+| [Artifact Registry](https://console.cloud.google.com/artifacts?project=railway-agent-demo) | The stored container images | Members of the project |
+| [Cloud Build](https://console.cloud.google.com/cloud-build/builds?project=railway-agent-demo) | Each build of the container | Members of the project |
+| [Budgets](https://console.cloud.google.com/billing/budgets?project=railway-agent-demo) | Spending against the budget alert | People with access to the billing account |
+| [API Gateway](https://console.cloud.google.com/api-gateway/gateway?project=railway-agent-demo) | The public door with API keys. Not made yet | Members of the project |
+| [Model Armor](https://console.cloud.google.com/security/modelarmor?project=railway-agent-demo) | The safety template. Not made yet | Members of the project |
+| [Langfuse](https://cloud.langfuse.com) | Each question, agent and tool call, with its cost | Members of the Langfuse project |
+| [Code on GitHub](https://github.com/MOBIRIZER-TECHNOLOGY/railway-agent-gcp) | This repository | Anyone |
+| [GitHub Actions](https://github.com/MOBIRIZER-TECHNOLOGY/railway-agent-gcp/actions) | The checks on each change, and the release | Anyone can look |
+
 ## Run it on a computer
 
 Python 3.12, from this folder:
