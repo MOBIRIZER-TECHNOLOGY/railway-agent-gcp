@@ -1,0 +1,11 @@
+# The scan for keys, with all its usual rules and one exception.
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "SHA-256 fingerprints of the BERT files. The name tokenizer.json makes one of them look like a token"
+targetRules = ["generic-api-key"]
+condition = "AND"
+paths = ['''^services/router/champion\.json$''']
+regexTarget = "match"
+regexes = ['''tokenizer\.json": "[0-9a-f]{64}"''']
