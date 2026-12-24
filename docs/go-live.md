@@ -1,6 +1,6 @@
 # Go live: Google sign-in, daily limits and the public MCP server
 
-These commands put the new version on Cloud Run and open it to anyone. Run them in Cloud Shell, in the `railway-agent-gcp` folder, after `git pull`. After this first time, [each change goes live by itself](automatic-deploy.md).
+These commands put the new version on Cloud Run and open it to anyone. They were first run on December 24, 2026, and the app has been live since then. Run them in Cloud Shell, in the `railway-agent-gcp` folder, after `git pull`. After this first time, [each change goes live by itself](automatic-deploy.md).
 
 ## Before you start
 

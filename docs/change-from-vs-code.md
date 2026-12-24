@@ -73,7 +73,7 @@ After a change to an agent's instructions, run the 33 questions on Gemini too, b
 | --- | --- |
 | What an agent handles, or its instructions | `railway/agents.py` |
 | A tool | `railway/mcp_server.py` |
-| The made-up trains and tickets | `railway/data.py` |
+| The made-up trains and tickets | `railway/dummy.py`, then [load them again](railway-data.md) |
 | The page | `web/index.html` |
 | The limits for a minute | `web/limits.py` |
 | The daily limits and the staff list | The settings in step 6 of [go live](go-live.md) |

@@ -11,9 +11,10 @@ This guide follows the setup of the demo in the order it really happened, up to 
 | 1 to 7 | The project, billing, a budget alert and an identity for the app | Done |
 | 8 and 9 | The first version on Cloud Run, privately, with a first real answer | Done |
 | 10. Full test on Gemini | All 33 questions on the real AI model | Passed at the second run. [The result](how-it-works.md#the-test-on-real-gemini) |
-| 11. Google sign-in, limits, MCP and Model Armor | A page that anyone may open safely | Being put live with [these commands](go-live.md) |
+| 11. Google sign-in, limits, MCP and Model Armor | A page that anyone may open safely | Live since December 24, with [these commands](go-live.md) |
 | 12. GitHub link | [Each change goes live by itself](automatic-deploy.md), with no stored key | The pipeline is written. The link is not made yet |
-| 13. Production | The released version, after an approval | Not done yet |
+| 13. Railway database | [Made-up trains, PNRs and fares in Firestore](railway-data.md) | Written. Not loaded yet |
+| 14. Production | The released version, after an approval | Not done yet |
 
 ## Step 1: Create the project (done)
 
@@ -223,6 +224,7 @@ The supervisor agent read the question and passed it to the PNR agent. That agen
 - [Go live](go-live.md): Google sign-in, daily limits, the public MCP server, and the live checks.
 - [Change it from VS Code](change-from-vs-code.md): one small change, from your PC to the released app.
 - [Automatic deploy](automatic-deploy.md): how each change goes live by itself.
+- [Railway database](railway-data.md): the made-up data, and how a real system would take its place.
 - [Terraform and Kubernetes](terraform-and-kubernetes.md): the same setup from files, and when GKE makes sense.
 
 ## Words to know

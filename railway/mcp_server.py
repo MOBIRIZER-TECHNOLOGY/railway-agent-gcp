@@ -15,7 +15,7 @@ import uvicorn
 from mcp.server import MCPServer
 from mcp.server.mcpserver import Context
 
-from . import data
+from . import dummy, store
 
 CHAT_HEADER = "x-railway-chat"  # set by our code, so the model cannot choose whose tickets it sees
 STAFF_HEADER = "x-railway-staff"  # set by our code too, after sign-in
@@ -33,7 +33,7 @@ def tickets(chat: str) -> dict[str, dict]:
 
 def _chat(chat: str) -> dict:
     if chat not in _chats:
-        _chats[chat] = {"tickets": {k: dict(v) for k, v in data.TICKETS.items()}, "complaints": {}, "changes": {}}
+        _chats[chat] = {"tickets": {k: dict(v) for k, v in dummy.TICKETS.items()}, "complaints": {}, "changes": {}}
         while len(_chats) > MAX_CHATS:
             _chats.popitem(last=False)
     _chats.move_to_end(chat)
@@ -51,32 +51,36 @@ def _not_found(kind: str, value: str) -> dict[str, Any]:
     return {"status": "NOT_FOUND", "message": f"No {kind} {value} in the demo data."}
 
 
+def _route(from_city: str, to_city: str) -> dict | None:
+    return store.find("routes", f"{from_city.strip()}-{to_city.strip()}".lower().replace("new delhi", "delhi"))
+
+
 # PNR tools
 @server.tool()
 def check_pnr_status(pnr: str) -> dict[str, Any]:
     """Get the current booking status, train and travel date for a PNR number. It does not give the seat."""
-    row = data.PNRS.get(pnr.strip())
+    row = store.find("pnrs", pnr)
     return {"pnr": pnr, **{k: row[k] for k in ("status", "train", "date")}} if row else _not_found("PNR", pnr)
 
 
 @server.tool()
 def check_ticket_confirmation(pnr: str) -> dict[str, Any]:
     """Check whether the ticket for a PNR number is confirmed."""
-    row = data.PNRS.get(pnr.strip())
+    row = store.find("pnrs", pnr)
     return {"pnr": pnr, "confirmed": row["status"] == "CONFIRMED"} if row else _not_found("PNR", pnr)
 
 
 @server.tool()
 def check_waitlist_status(pnr: str) -> dict[str, Any]:
     """Get the waiting list position for a PNR number. Position 0 means not waitlisted."""
-    row = data.PNRS.get(pnr.strip())
+    row = store.find("pnrs", pnr)
     return {"pnr": pnr, "waitlist_position": row["waitlist_position"]} if row else _not_found("PNR", pnr)
 
 
 @server.tool()
 def get_coach_and_seat(pnr: str) -> dict[str, Any]:
     """Get the coach and seat number for a PNR number. It needs no other check first."""
-    row = data.PNRS.get(pnr.strip())
+    row = store.find("pnrs", pnr)
     if not row:
         return _not_found("PNR", pnr)
     if not row["coach"]:
@@ -100,7 +104,7 @@ def _active(chat: dict, ticket_id: str) -> bool:
 @server.tool()
 def book_ticket(from_city: str, to_city: str, date: str, ctx: Context) -> dict[str, Any]:
     """Prepare a ticket booking between two cities on a date (YYYY-MM-DD). The user must confirm it."""
-    if (from_city.lower(), to_city.lower()) not in data.ROUTES:
+    if not _route(from_city, to_city):
         return _not_found("train for", f"{from_city} to {to_city}")
     return _prepare(_of(ctx), "book", f"Book {from_city} to {to_city} on {date}.",
                     from_city=from_city, to_city=to_city, date=date)
@@ -126,10 +130,10 @@ def modify_booking(ticket_id: str, new_date: str, ctx: Context) -> dict[str, Any
 @server.tool()
 def check_available_trains(from_city: str, to_city: str, date: str) -> dict[str, Any]:
     """List trains available between two cities on a date (YYYY-MM-DD)."""
-    trains = data.ROUTES.get((from_city.lower(), to_city.lower()))
-    if not trains:
+    route = _route(from_city, to_city)
+    if not route:
         return _not_found("train for", f"{from_city} to {to_city}")
-    return {"from": from_city, "to": to_city, "date": date, "trains": trains}
+    return {"from": from_city, "to": to_city, "date": date, "trains": route["trains"]}
 
 
 def waiting(chat: str, staff: bool = False) -> list[dict[str, str]]:
@@ -183,7 +187,7 @@ def confirm_change(change_id: str, ctx: Context) -> dict[str, Any]:
 
 # Train status tools
 def _train(train_number: str, **fields: str) -> dict[str, Any]:
-    row = data.TRAINS.get(train_number.strip())
+    row = store.find("trains", train_number)
     if not row:
         return _not_found("train", train_number)
     return {"train_number": train_number, **{name: row[key] for name, key in fields.items()}}
@@ -210,7 +214,7 @@ def get_train_delay(train_number: str) -> dict[str, Any]:
 @server.tool()
 def estimate_arrival(train_number: str, station: str) -> dict[str, Any]:
     """Estimate when a train will arrive at a station."""
-    row = data.TRAINS.get(train_number.strip())
+    row = store.find("trains", train_number)
     eta = row and row["eta"].get(station.lower())
     if not eta:
         return _not_found("arrival time for train", f"{train_number} at {station}")
@@ -219,12 +223,13 @@ def estimate_arrival(train_number: str, station: str) -> dict[str, Any]:
 
 # Food tools
 def _complaint(kind: str, pnr: str, ctx: Context) -> dict[str, Any]:
-    if pnr.strip() not in data.PNRS:
+    row = store.find("pnrs", pnr)
+    if not row:
         return _not_found("PNR", pnr)
     filed = _of(ctx)["complaints"]
     complaint_id = f"C{2001 + len(filed)}"
     filed[complaint_id] = "REGISTERED"
-    return {"complaint_id": complaint_id, "type": kind, "status": "REGISTERED"}
+    return {"complaint_id": complaint_id, "type": kind, "meal": row["meal"], "status": "REGISTERED"}
 
 
 @server.tool()
@@ -248,7 +253,7 @@ def register_hygiene_complaint(pnr: str, details: str, ctx: Context) -> dict[str
 @server.tool()
 def track_complaint_status(complaint_id: str, ctx: Context) -> dict[str, Any]:
     """Get the status of an existing complaint."""
-    status = {**data.COMPLAINTS, **_of(ctx)["complaints"]}.get(complaint_id)
+    status = _of(ctx)["complaints"].get(complaint_id) or (store.find("complaints", complaint_id) or {}).get("status")
     return {"complaint_id": complaint_id, "status": status} if status else _not_found("complaint", complaint_id)
 
 

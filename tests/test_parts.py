@@ -16,7 +16,7 @@ from opentelemetry.proto.collector.trace.v1.trace_service_pb2 import ExportTrace
 from opentelemetry.sdk.trace.export import SimpleSpanProcessor
 from opentelemetry.sdk.trace.export.in_memory_span_exporter import InMemorySpanExporter
 
-from railway import agents, mcp_server, secrets, tracing
+from railway import agents, dummy, mcp_server, secrets, tracing
 from railway.armor import Armor
 from railway.assistant import Assistant
 from web import app as web
@@ -62,7 +62,8 @@ def test_the_server_offers_sixteen_tools_and_keeps_the_confirm_tool_from_the_age
 
 
 def test_tools_really_go_through_the_server(monkeypatch):
-    monkeypatch.setitem(mcp_server.data.PNRS, "2342", {**mcp_server.data.PNRS["2342"], "status": "RAC"})
+    pnrs = dummy.build()["pnrs"]
+    monkeypatch.setitem(pnrs, "2342", {**pnrs["2342"], "status": "RAC"})
     reply = ask(Assistant(), "PNR status for 2342")[0]
     assert "RAC" in reply.text and reply.steps[-1]["kind"] == "MCP tool"
 

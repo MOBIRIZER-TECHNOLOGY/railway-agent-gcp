@@ -9,7 +9,7 @@ from opentelemetry.sdk.trace.export import SimpleSpanProcessor
 from opentelemetry.sdk.trace.export.in_memory_span_exporter import InMemorySpanExporter
 
 from evals.run import evaluate
-from railway import data, guard, tracing
+from railway import dummy, guard, tracing
 from railway.assistant import APP, Assistant
 from railway.standin import StandIn
 
@@ -54,7 +54,7 @@ def test_conversations_are_separate():
     other = talk(a, "confirm", session="two")[0]
     assert "Cancelled" not in other.text
     assert a.tickets("one")["12345"]["status"] == "BOOKED"
-    assert data.TICKETS["12345"]["status"] == "BOOKED"
+    assert dummy.TICKETS["12345"]["status"] == "BOOKED"
 
 
 def test_a_model_that_claims_a_yes_cannot_book():

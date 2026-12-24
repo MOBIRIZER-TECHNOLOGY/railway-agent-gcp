@@ -14,6 +14,7 @@ It runs in two ways:
 - [How it works](docs/how-it-works.md): where sign-in, limits, keys, security and MCP sit, with a picture.
 - [Change it from VS Code](docs/change-from-vs-code.md): one small change, from your PC to the released app.
 - [Automatic deploy](docs/automatic-deploy.md): how each change goes live by itself, and who can do it.
+- [Railway data](docs/railway-data.md): the made-up database, and how a real system would take its place.
 - [Terraform and Kubernetes](docs/terraform-and-kubernetes.md): the same setup from files.
 - [Plan](docs/google-cloud-plan.md): what replaces what, running cost and choices.
 
@@ -22,8 +23,8 @@ It runs in two ways:
 | Open | What it shows | Who can open it |
 | --- | --- | --- |
 | [Local page](http://localhost:8080) | The test page on your own computer, while the app runs there | You, on that computer |
-| [App on Cloud Run](https://railway-staging-40546043912.asia-south1.run.app) | The same app on Google Cloud | Anyone, once it is live. Questions need Google sign-in |
-| Public MCP server: `https://railway-staging-40546043912.asia-south1.run.app/mcp` | The railway tools, for apps such as Claude | Anyone, once it is live, after Google sign-in |
+| [App on Cloud Run](https://railway-staging-40546043912.asia-south1.run.app) | The same app on Google Cloud | Anyone. Questions need Google sign-in |
+| Public MCP server: `https://railway-staging-40546043912.asia-south1.run.app/mcp` | The railway tools, for apps such as Claude | Anyone, after Google sign-in |
 | [Google Cloud project](https://console.cloud.google.com/home/dashboard?project=railway-agent-demo) | The project's home page | Members of the project |
 | [Cloud Run](https://console.cloud.google.com/run/services?project=railway-agent-demo) | The running service, its versions and logs | Members of the project |
 | [Secret Manager](https://console.cloud.google.com/security/secret-manager?project=railway-agent-demo) | The names of the stored keys | Members of the project |
@@ -32,7 +33,7 @@ It runs in two ways:
 | [Cloud Build](https://console.cloud.google.com/cloud-build/builds?project=railway-agent-demo) | Each build of the container | Members of the project |
 | [Budgets](https://console.cloud.google.com/billing/budgets?project=railway-agent-demo) | Spending against the budget alert | People with access to the billing account |
 | [API Gateway](https://console.cloud.google.com/api-gateway/gateway?project=railway-agent-demo) | A door with API keys. Not made yet | Members of the project |
-| [Model Armor](https://console.cloud.google.com/security/modelarmor?project=railway-agent-demo) | The safety template. Not made yet | Members of the project |
+| [Model Armor](https://console.cloud.google.com/security/modelarmor?project=railway-agent-demo) | The safety template | Members of the project |
 | [Langfuse](https://cloud.langfuse.com) | Each question, agent and tool call, with its cost | Members of the Langfuse project |
 | [Code on GitHub](https://github.com/MOBIRIZER-TECHNOLOGY/railway-agent-gcp) | This repository | Anyone |
 | [GitHub Actions](https://github.com/MOBIRIZER-TECHNOLOGY/railway-agent-gcp/actions) | The checks on each change, and the release | Anyone can look |
@@ -55,7 +56,7 @@ Python 3.12, from this folder:
 
 | Folder | What it holds |
 | --- | --- |
-| `railway/` | The agents, the MCP server with the tools, safety checks, stand-in model and tracing |
+| `railway/` | The agents, the MCP server with the tools, the made-up data and where it is read from, safety checks, stand-in model and tracing |
 | `web/` | The test page, its API, Google sign-in, the limits and the public MCP server |
 | `gateway/` | What API Gateway lets through, with API keys and its own limit |
 | `k8s/` | The same container on GKE. Files only, never run |
@@ -97,12 +98,13 @@ To add it in Claude: **Customize > Connectors > Add custom connector**, then pas
 
 ## Settings
 
-A part is off until its setting exists. The first four rows are a must on Google Cloud, because questions are refused without them.
+A part is off until its setting exists. The sign-in, scrambling, daily counts and Gemini rows are a must on Google Cloud, because questions are refused without them.
 
 | Part | Switched on by |
 | --- | --- |
 | Google sign-in | `RAILWAY_GOOGLE_CLIENT_ID` |
 | Scrambling account numbers, and tokens for MCP clients | Secret `railway-signing-key` |
+| Railway data from Firestore | `RAILWAY_DATA=firestore`, after [loading it](docs/railway-data.md) |
 | Daily counts | A Firestore database in the project |
 | Gemini | `RAILWAY_MODEL=gemini-3.5-flash-lite` |
 | Public MCP server | `RAILWAY_URL` with the app's own https address, and secret `google-oauth-client-secret` |

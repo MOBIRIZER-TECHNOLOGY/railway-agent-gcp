@@ -10,8 +10,10 @@ from collections.abc import AsyncGenerator
 from google.adk.models import BaseLlm, LlmRequest, LlmResponse
 from google.genai import types
 
+from . import dummy
+
 HELP = "I can help with PNR status, tickets, train running status and food complaints."
-CITIES = r"(patna|delhi|mumbai|goa)"
+CITIES = rf"\b({'|'.join(city.lower() for city in dummy.CITIES)}|goa)\b"
 HINDI = {"पटना": "patna", "दिल्ली": "delhi", "मुंबई": "mumbai", "ट्रेन": "train", "कहाँ": "where",
          "कहां": "where", "टिकट": "ticket", "रद्द": "cancel", "बुक": "book", "से": "to", "और": "and",
          "खाना": "food", "शिकायत": "complaint", "सीट": "seat", "लेट": "late", "पीएनआर": "pnr"}

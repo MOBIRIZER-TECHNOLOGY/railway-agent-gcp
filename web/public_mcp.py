@@ -3,6 +3,7 @@
 FastMCP stands between the client and Google. It gives each client a token of its own, made for this
 server alone, and keeps Google's token to itself, encrypted. The data is the same made-up data as on the page.
 """
+import asyncio
 import inspect
 from types import SimpleNamespace
 
@@ -58,7 +59,7 @@ def build(url: str, auth, minute, daily) -> FastMCP:
                 raise ToolError(f"The limit is {broken['rule']}. Try again in {broken['wait']} seconds.")
             if len(takes) < len(signature.parameters):
                 given["ctx"] = SimpleNamespace(headers={mcp_server.CHAT_HEADER: person.id})
-            result = tool(**given)
+            result = await asyncio.to_thread(tool, **given)  # a database read must not hold up the page
             if result.pop("change_id", None):
                 result["message"] = (f"{result['message'].removesuffix(' Type CONFIRM to go ahead.')} Nothing has changed "
                                      f"yet. Ask the person to open {url}, sign in with the same Google account and "
