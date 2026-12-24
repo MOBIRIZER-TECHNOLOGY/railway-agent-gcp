@@ -6,12 +6,12 @@ from web import app as web
 
 @pytest.fixture
 def client():
-    web.recent.clear()
+    web.limits.seen.clear()
     return TestClient(web.app, base_url="https://testserver")
 
 
 def test_page_and_health(client):
-    assert "Railway assistant demo" in client.get("/").text
+    assert "Railway assistant test page" in client.get("/").text
     assert client.get("/health").json() == {"status": "ok", "model": "stand-in"}
 
 
@@ -23,7 +23,7 @@ def test_the_cookie_keeps_a_conversation(client):
 
 def test_bad_input_and_limit(client):
     assert client.post("/api/ask", json={"text": ""}).status_code == 422
-    codes = [client.post("/api/ask", json={"text": "Hello"}).status_code for _ in range(web.LIMIT_PER_MINUTE + 1)]
+    codes = [client.post("/api/ask", json={"text": "Hello"}).status_code for _ in range(12)]
     assert codes[-1] == 429 and set(codes[:-1]) == {200}
 
 

@@ -1,0 +1,16 @@
+# The app's own identity. GKE lets this Kubernetes account act as the railway-app service account,
+# so it has the same three roles as on Cloud Run and there is no key to store.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: railway
+  labels:
+    pod-security.kubernetes.io/enforce: restricted
+---
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: railway-app
+  namespace: railway
+  annotations:
+    iam.gke.io/gcp-service-account: railway-app@PROJECT_ID.iam.gserviceaccount.com

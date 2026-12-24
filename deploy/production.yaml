@@ -36,3 +36,14 @@ spec:
               value: example # from-param: ${project}
             - name: GOOGLE_CLOUD_LOCATION
               value: global # from-param: ${model_location}
+            - name: RAILWAY_ARMOR # empty means that Model Armor is off
+              value: "" # from-param: ${armor_template}
+          # Uncomment both blocks once the two Langfuse secrets exist. Without them, leave this as it is.
+          # volumeMounts:
+          #   - { name: langfuse-public, mountPath: /secrets/langfuse-public-key }
+          #   - { name: langfuse-secret, mountPath: /secrets/langfuse-secret-key }
+      # volumes:
+      #   - name: langfuse-public
+      #     secret: { secretName: langfuse-public-key, items: [{ key: latest, path: value }] }
+      #   - name: langfuse-secret
+      #     secret: { secretName: langfuse-secret-key, items: [{ key: latest, path: value }] }

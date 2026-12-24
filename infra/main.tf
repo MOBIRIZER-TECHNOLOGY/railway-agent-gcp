@@ -54,6 +54,20 @@ resource "google_storage_bucket" "releases" {
   }
 }
 
+# Things that were made with gcloud before Terraform. Naming them in variables takes them over
+# instead of making them twice. Services and roles need no import: adding them again changes nothing.
+import {
+  for_each = var.app_account_exists ? toset(["app"]) : toset([])
+  to       = google_service_account.app
+  id       = "projects/${var.project_id}/serviceAccounts/railway-app@${var.project_id}.iam.gserviceaccount.com"
+}
+
+import {
+  for_each = var.existing_budget_id == "" ? toset([]) : toset(["budget"])
+  to       = google_billing_budget.demo[0]
+  id       = "billingAccounts/${var.billing_account}/budgets/${var.existing_budget_id}"
+}
+
 # One identity for each job, and no keys.
 resource "google_service_account" "app" {
   account_id   = "railway-app"
@@ -162,6 +176,7 @@ resource "google_clouddeploy_target" "stage" {
   deploy_parameters = {
     project         = var.project_id
     model_location  = var.model_location
+    armor_template  = var.armor_template
     service_account = google_service_account.app.email
   }
   execution_configs {
@@ -192,7 +207,7 @@ data "google_project" "this" {}
 resource "google_billing_budget" "demo" {
   count           = var.billing_account == "" ? 0 : 1
   billing_account = var.billing_account
-  display_name    = "Railway demo"
+  display_name    = "railway-demo"
   budget_filter {
     projects = ["projects/${data.google_project.this.number}"]
   }
@@ -202,7 +217,7 @@ resource "google_billing_budget" "demo" {
     }
   }
   dynamic "threshold_rules" {
-    for_each = [0.5, 0.9, 1.0]
+    for_each = [0.5, 1.0]
     content {
       threshold_percent = threshold_rules.value
     }

@@ -47,7 +47,7 @@ run "budget_when_billing_is_given" {
     monthly_budget  = 500
   }
   assert {
-    condition     = length(google_billing_budget.demo) == 1
+    condition     = length(google_billing_budget.demo) == 1 && google_billing_budget.demo[0].display_name == "railway-demo"
     error_message = "The budget alert is missing."
   }
 }
@@ -66,4 +66,38 @@ run "a_budget_needs_an_amount" {
     billing_account = "000000-000000-000000"
   }
   expect_failures = [var.monthly_budget]
+}
+
+run "a_known_budget_needs_its_billing_account" {
+  command = plan
+  variables {
+    existing_budget_id = "abc"
+  }
+  expect_failures = [var.existing_budget_id]
+}
+
+run "things_made_with_gcloud_are_taken_over" {
+  command = plan
+  variables {
+    billing_account    = "000000-000000-000000"
+    monthly_budget     = 500
+    app_account_exists = true
+    existing_budget_id = "abc"
+  }
+  # A stand-in cannot be imported from, so these say what Google would return.
+  override_resource {
+    target = google_service_account.app
+    values = {
+      name   = "projects/demo-project/serviceAccounts/railway-app@demo-project.iam.gserviceaccount.com"
+      email  = "railway-app@demo-project.iam.gserviceaccount.com"
+      member = "serviceAccount:railway-app@demo-project.iam.gserviceaccount.com"
+    }
+  }
+  override_resource {
+    target = google_billing_budget.demo
+  }
+  assert {
+    condition     = google_service_account.app.account_id == "railway-app" && length(google_billing_budget.demo) == 1
+    error_message = "The existing account and budget must keep their places."
+  }
 }

@@ -52,3 +52,25 @@ variable "monthly_budget" {
     error_message = "Give a monthly budget with the billing account."
   }
 }
+
+variable "app_account_exists" {
+  description = "Set to true when gcloud already made the railway-app service account in this project."
+  type        = bool
+  default     = false
+}
+
+variable "existing_budget_id" {
+  description = "ID of a budget that gcloud already made, the last part of its name. Leave empty to make a new one."
+  type        = string
+  default     = ""
+  validation {
+    condition     = var.existing_budget_id == "" || var.billing_account != ""
+    error_message = "Give the billing account that the budget belongs to."
+  }
+}
+
+variable "armor_template" {
+  description = "Full name of a Model Armor template, or empty to leave Model Armor off."
+  type        = string
+  default     = ""
+}

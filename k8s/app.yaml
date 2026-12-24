@@ -1,0 +1,90 @@
+# The same container as on Cloud Run. Nothing outside the cluster can reach it.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: railway
+  namespace: railway
+spec:
+  replicas: 1 # one copy, because conversations are kept in memory in this demo
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: railway
+  template:
+    metadata:
+      labels:
+        app: railway
+    spec:
+      serviceAccountName: railway-app
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 10001
+        runAsGroup: 10001
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: app
+          image: IMAGE
+          ports:
+            - name: http
+              containerPort: 8080
+          env:
+            - name: RAILWAY_MODEL
+              value: gemini-3.5-flash-lite
+            - name: RAILWAY_TRACE
+              value: cloud
+            - name: GOOGLE_GENAI_USE_ENTERPRISE
+              value: "TRUE"
+            - name: GOOGLE_CLOUD_PROJECT
+              value: PROJECT_ID
+            - name: GOOGLE_CLOUD_LOCATION
+              value: global
+          resources:
+            requests:
+              cpu: 250m
+              memory: 1Gi
+            limits:
+              cpu: "1"
+              memory: 1Gi
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: [ALL]
+          startupProbe:
+            httpGet:
+              path: /health
+              port: http
+            periodSeconds: 3
+            failureThreshold: 20
+          readinessProbe:
+            httpGet:
+              path: /health
+              port: http
+          livenessProbe:
+            httpGet:
+              path: /health
+              port: http
+            periodSeconds: 30
+          volumeMounts:
+            - name: tmp
+              mountPath: /tmp
+      volumes:
+        - name: tmp
+          emptyDir:
+            sizeLimit: 64Mi
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: railway
+  namespace: railway
+spec:
+  type: ClusterIP
+  selector:
+    app: railway
+  ports:
+    - name: http
+      port: 80
+      targetPort: http

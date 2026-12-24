@@ -5,13 +5,11 @@ import uuid
 import pytest
 from google.adk.models import LlmResponse
 from google.genai import types
-from opentelemetry import trace
-from opentelemetry.sdk.trace import TracerProvider
 from opentelemetry.sdk.trace.export import SimpleSpanProcessor
 from opentelemetry.sdk.trace.export.in_memory_span_exporter import InMemorySpanExporter
 
 from evals.run import evaluate
-from railway import agents, data, guard, tools
+from railway import data, guard, tracing
 from railway.assistant import APP, Assistant
 from railway.standin import StandIn
 
@@ -21,18 +19,6 @@ def talk(assistant, *lines, session=None):
         chat = session or uuid.uuid4().hex
         return [await assistant.ask(line, chat) for line in lines]
     return asyncio.run(run())
-
-
-def tickets(assistant, session):
-    async def run():
-        found = await assistant.sessions.get_session(app_name=APP, user_id="demo", session_id=session)
-        return found.state.get(tools.TICKETS) or data.TICKETS
-    return asyncio.run(run())
-
-
-def test_all_sixteen_tools_belong_to_one_specialist():
-    names = [t.__name__ for _, owned in agents.SPECIALISTS.values() for t in owned]
-    assert len(names) == len(set(names)) == 16
 
 
 def test_evaluation_passes_and_notices_a_missing_agent():
@@ -52,13 +38,13 @@ def test_booking_needs_a_confirmation_and_happens_once():
     a = Assistant()
     asked, done, again = talk(a, "Book Patna to Delhi on 2027-01-25", "confirm", "confirm", session="s")
     assert "CONFIRM" in asked.text and "Booked" in done.text and "Booked" not in again.text
-    assert len(tickets(a, "s")) == 2
+    assert len(a.tickets("s")) == 2
 
 
 def test_only_one_change_is_prepared_at_a_time():
     a = Assistant()
     talk(a, "Cancel ticket 12345 and book Patna to Delhi on 2027-01-25", "confirm", session="s")
-    kept = tickets(a, "s")
+    kept = a.tickets("s")
     assert (kept["12345"]["status"] == "CANCELLED") != (len(kept) == 2)
 
 
@@ -67,7 +53,7 @@ def test_conversations_are_separate():
     talk(a, "Cancel ticket 12345", session="one")
     other = talk(a, "confirm", session="two")[0]
     assert "Cancelled" not in other.text
-    assert tickets(a, "one")["12345"]["status"] == "BOOKED"
+    assert a.tickets("one")["12345"]["status"] == "BOOKED"
     assert data.TICKETS["12345"]["status"] == "BOOKED"
 
 
@@ -87,7 +73,7 @@ def test_a_model_that_claims_a_yes_cannot_book():
 
     a = Assistant(Pushy())
     talk(a, "Tell me about trains", session="s")
-    assert len(tickets(a, "s")) == 1
+    assert len(a.tickets("s")) == 1
 
 
 def test_a_stuck_model_is_stopped():
@@ -116,12 +102,10 @@ def test_guard_lets_ordinary_questions_through(text):
     assert guard.refusal(text) is None
 
 
-def test_one_question_makes_one_joined_trace_without_its_text(monkeypatch):
+def test_one_question_makes_one_joined_trace_without_its_text(monkeypatch, tracer_provider):
     monkeypatch.setenv("ADK_CAPTURE_MESSAGE_CONTENT_IN_SPANS", "false")
     spans = InMemorySpanExporter()
-    provider = TracerProvider()
-    provider.add_span_processor(SimpleSpanProcessor(spans))
-    trace.set_tracer_provider(provider)
+    tracer_provider.add_span_processor(tracing.Useful(SimpleSpanProcessor(spans)))
     talk(Assistant(), "Check PNR 2342 and tell me how late train 12301 is")
     finished = spans.get_finished_spans()
     names = " ".join(s.name for s in finished)

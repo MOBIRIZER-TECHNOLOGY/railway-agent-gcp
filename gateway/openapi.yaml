@@ -1,0 +1,87 @@
+# What API Gateway lets through to the app. Everything that is not listed here is refused.
+# Put the Cloud Run address in place of BACKEND_URL before you upload it. The README has the commands.
+swagger: "2.0"
+info:
+  title: Railway assistant
+  description: The public door to the demo. The page is open, and every question needs an API key.
+  version: "1"
+schemes: [https]
+produces: [application/json]
+x-google-backend:
+  address: BACKEND_URL
+  deadline: 60.0
+x-google-management:
+  metrics:
+    - name: questions
+      displayName: Questions
+      valueType: INT64
+      metricKind: DELTA
+  quota:
+    limits:
+      # Google counts this for the project that a key belongs to, so keys of one project share it.
+      # The app counts each key by itself, in web/limits.py.
+      - name: questions-per-minute
+        metric: questions
+        unit: "1/min/{project}"
+        values:
+          STANDARD: 60
+securityDefinitions:
+  api_key:
+    type: apiKey
+    name: x-api-key
+    in: header
+paths:
+  /:
+    get:
+      operationId: page
+      summary: The test page
+      produces: [text/html]
+      responses:
+        "200":
+          description: The page
+  /api/parts:
+    get:
+      operationId: parts
+      summary: What is switched on, with no keys in it
+      responses:
+        "200":
+          description: The parts
+  /api/ask:
+    post:
+      operationId: ask
+      summary: Ask the assistant
+      consumes: [application/json]
+      parameters:
+        - name: question
+          in: body
+          required: true
+          schema:
+            type: object
+            required: [text]
+            properties:
+              text:
+                type: string
+      security:
+        - api_key: []
+      x-google-quota:
+        metricCosts:
+          questions: 1
+      responses:
+        "200":
+          description: The answer and the path it took
+        "429":
+          description: Too many questions
+  /api/limit-test:
+    post:
+      operationId: limitTest
+      summary: Counts like a question and calls no model
+      security:
+        - api_key: []
+      x-google-quota:
+        metricCosts:
+          questions: 1
+      responses:
+        "200":
+          description: Counted
+        "429":
+          description: Too many calls

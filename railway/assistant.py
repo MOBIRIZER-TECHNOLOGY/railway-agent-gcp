@@ -1,5 +1,6 @@
-"""One conversation turn: check the message, run the agents, return the reply and the steps taken."""
+"""One conversation turn: check the message, run the agents, check the answer, return both with the steps taken."""
 import os
+import uuid
 from dataclasses import dataclass, field
 
 from google.adk.agents.run_config import RunConfig
@@ -7,44 +8,80 @@ from google.adk.runners import Runner
 from google.adk.sessions import InMemorySessionService
 from google.genai import types
 
-from . import agents, guard
+from . import agents, guard, mcp_server, tracing
+from .armor import Armor
 from .standin import StandIn
 
 APP = "railway"
 MAX_MODEL_CALLS = 12  # a stuck agent stops here
+REFUSED = {"refused": "I can't help with that message. Please ask a railway question.",
+           "unavailable": "The safety check is not answering, so I stopped here. Please try again."}
 
 
 @dataclass
 class Reply:
     text: str
     status: str = "ok"  # ok, blocked or error
-    steps: list[dict] = field(default_factory=list)
+    checks: list[dict] = field(default_factory=list)  # the safety checks, in order
+    steps: list[dict] = field(default_factory=list)  # the agents and tools called, in order
     model_calls: int = 0
     input_tokens: int = 0
     output_tokens: int = 0
+    trace: str = ""
 
 
 class Assistant:
-    def __init__(self, model: str | None = None, without: frozenset[str] = frozenset()):
+    def __init__(self, model: str | None = None, without: frozenset[str] = frozenset(), armor: Armor | None = None):
         self.model = model or os.getenv("RAILWAY_MODEL", "stand-in")
-        chosen = StandIn() if self.model == "stand-in" else self.model
+        self.armor = armor or Armor()
         self.sessions = InMemorySessionService()
-        self.runner = Runner(app_name=APP, agent=agents.build(chosen, without), session_service=self.sessions)
+        self._id = uuid.uuid4().hex  # keeps the tickets of two assistants in one process apart
+        chosen = StandIn() if self.model == "stand-in" else self.model
+        tree = agents.build(chosen, mcp_server.start(),
+                            lambda context: {mcp_server.CHAT_HEADER: self._chat(context.session.id)}, without)
+        self.runner = Runner(app_name=APP, agent=tree, session_service=self.sessions)
+
+    def _chat(self, session_id: str) -> str:
+        return f"{self._id}-{session_id}"
+
+    def tickets(self, session_id: str) -> dict[str, dict]:
+        return mcp_server.tickets(self._chat(session_id))
 
     async def ask(self, text: str, session_id: str) -> Reply:
         refused = guard.refusal(text)
-        if refused:
-            return Reply(refused, "blocked")
+        if refused:  # stops here, before the message is stored, traced or sent anywhere
+            return Reply(refused, "blocked", [{"where": "Message rules", "result": "refused"}])
+        with tracing.question(text) as record:
+            reply = await self._answer(text, session_id)
+            record(reply)
+        return reply
+
+    async def _answer(self, text: str, session_id: str) -> Reply:
+        reply = Reply("", checks=[{"where": "Message rules", "result": "passed"}])
+        reply.checks.append(await self.armor.check("question", text))
+        if reply.checks[-1]["result"] in REFUSED:
+            reply.text, reply.status = REFUSED[reply.checks[-1]["result"]], "blocked"
+            return reply
+        await self._run_agents(text, session_id, reply)
+        if not reply.text:
+            reply.text, reply.status = "No answer came back. Please try again.", "error"
+            return reply
+        reply.checks.append(await self.armor.check("answer", reply.text))
+        if reply.checks[-1]["result"] in REFUSED:
+            reply.text, reply.status = "The answer did not pass the safety check, so I held it back.", "blocked"
+        return reply
+
+    async def _run_agents(self, text: str, session_id: str, reply: Reply) -> None:
         if not await self.sessions.get_session(app_name=APP, user_id="demo", session_id=session_id):
             await self.sessions.create_session(app_name=APP, user_id="demo", session_id=session_id)
-        reply = Reply("")
         message = types.Content(role="user", parts=[types.Part(text=text)])
         async for event in self.runner.run_async(
             user_id="demo", session_id=session_id, new_message=message,
             run_config=RunConfig(max_llm_calls=MAX_MODEL_CALLS),
         ):
             for call in event.get_function_calls():
-                reply.steps.append({"agent": event.author, "calls": call.name, "with": dict(call.args or {})})
+                reply.steps.append({"agent": event.author, "calls": call.name, "with": dict(call.args or {}),
+                                    "kind": "agent" if call.name in agents.SPECIALISTS else "MCP tool"})
             if event.usage_metadata:
                 reply.model_calls += 1
                 reply.input_tokens += event.usage_metadata.prompt_token_count or 0
@@ -53,4 +90,3 @@ class Assistant:
             if event.author == "railway_supervisor" and event.content and not event.get_function_calls():
                 words = "".join(p.text or "" for p in event.content.parts or [] if not p.thought)
                 reply.text = words or reply.text
-        return reply if reply.text else Reply("No answer came back. Please try again.", "error", reply.steps)

@@ -1,6 +1,8 @@
 import socket
 
 import pytest
+from opentelemetry import trace
+from opentelemetry.sdk.trace import TracerProvider
 
 
 @pytest.fixture(autouse=True)
@@ -16,3 +18,11 @@ def no_outside_network(monkeypatch):
     monkeypatch.setattr(socket, "getaddrinfo", local_only)
     for name in ("HTTP_PROXY", "HTTPS_PROXY", "ALL_PROXY", "http_proxy", "https_proxy", "all_proxy"):
         monkeypatch.delenv(name, raising=False)
+
+
+@pytest.fixture(scope="session", autouse=True)
+def tracer_provider():
+    """The libraries keep the first provider they meet, so every test shares this one."""
+    provider = TracerProvider()
+    trace.set_tracer_provider(provider)
+    return provider
