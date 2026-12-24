@@ -16,7 +16,7 @@ This guide follows the setup of the demo in the order it really happened, up to 
 | 13. Railway database | [Made-up trains, PNRs and fares in Firestore](railway-data.md) | Loaded, and in use since December 24 |
 | 14. Fare model | [Our own model, trained and registered in MLflow](machine-learning.md) | Written and tested. Not on Google Cloud yet |
 | 15. BERT router | [Our own small language model that picks the agent](machine-learning.md#the-bert-router), and one small training job on Google | Written. The real training has not run yet |
-| 16. Collector and Grafana | Charts of speed, cost and errors, on a PC | Not built yet |
+| 16. Collector and Grafana | [Charts of speed, cost and errors, on a PC](dashboard.md) | Built and tested. Run it with one command |
 | 17. LLM gateway | One door in front of Gemini for limits, logs and switching models | Not built yet |
 | 18. Production | The released version, after an approval | Not done yet |
 
@@ -229,6 +229,7 @@ The supervisor agent read the question and passed it to the PNR agent. That agen
 - [Change it from VS Code](change-from-vs-code.md): one small change, from your PC to the released app.
 - [Automatic deploy](automatic-deploy.md): how each change goes live by itself.
 - [Our own models](machine-learning.md): training, MLflow, the registry, and how a version goes live.
+- [Dashboard](dashboard.md): an OpenTelemetry collector and Grafana on your PC.
 - [Railway database](railway-data.md): the made-up data, and how a real system would take its place.
 - [Terraform and Kubernetes](terraform-and-kubernetes.md): the same setup from files, and when GKE makes sense.
 

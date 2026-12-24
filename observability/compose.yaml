@@ -1,0 +1,46 @@
+# A dashboard for the railway assistant on your own PC. It is free, and only this computer can open it.
+#   docker compose -f observability/compose.yaml up --build     then open http://localhost:3000
+# App > OpenTelemetry collector > Prometheus (numbers) and Tempo (the steps of each question) > Grafana
+# Every image is pinned by its number. To move on, pull the newer one and copy its number here.
+name: railway-dashboard
+services:
+  app:
+    build: ..
+    environment:
+      RAILWAY_OTLP_URL: http://collector:4318
+    ports: ["127.0.0.1:8080:8080"]
+    read_only: true
+    depends_on: [collector]
+  collector:
+    image: otel/opentelemetry-collector-contrib@sha256:f563e1c93442c64c14b6922c9ec92ef611b74af509987e17014e685d64f2b8d0 # 0.167.0
+    command: [--config=/etc/collector.yaml]
+    volumes: ["./collector.yaml:/etc/collector.yaml:ro"]
+    ports: ["127.0.0.1:4318:4318"] # for the app when it runs outside Docker
+    read_only: true
+    depends_on: [tempo]
+  prometheus:
+    image: prom/prometheus@sha256:a6f2ddb4d32d78318cb4b13444db5bc15121785be19b74599ae1067a9a20761c # 3.17.0
+    volumes: ["./prometheus.yaml:/etc/prometheus/prometheus.yml:ro", "numbers:/prometheus"]
+  tempo:
+    image: grafana/tempo@sha256:1ce31d6d7ffab62189685e8c47881d4a561c5d38bd0dbd66e40ca83cef07923d # 3.0.0
+    command: [-config.file=/etc/tempo.yaml]
+    volumes: ["./tempo.yaml:/etc/tempo.yaml:ro", "traces:/var/tempo"]
+  grafana:
+    image: grafana/grafana@sha256:5733544633c2af3000acf7cb689848aaa9a87f8562d15e3f27b3f0f1341263a7 # 13.4.1
+    environment: # no sign-in is needed, because the port below is open to this computer only
+      GF_AUTH_ANONYMOUS_ENABLED: "true"
+      GF_AUTH_ANONYMOUS_ORG_ROLE: Viewer
+      GF_AUTH_DISABLE_LOGIN_FORM: "true"
+      GF_ANALYTICS_REPORTING_ENABLED: "false"
+      GF_ANALYTICS_CHECK_FOR_UPDATES: "false"
+      GF_ANALYTICS_CHECK_FOR_PLUGIN_UPDATES: "false"
+      GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH: /etc/railway/railway.json
+    volumes:
+      - ./grafana/sources.yaml:/etc/grafana/provisioning/datasources/railway.yaml:ro
+      - ./grafana/dashboards.yaml:/etc/grafana/provisioning/dashboards/railway.yaml:ro
+      - ./grafana/dashboards:/etc/railway:ro
+    ports: ["127.0.0.1:3000:3000"]
+    depends_on: [prometheus, tempo]
+volumes:
+  numbers:
+  traces:

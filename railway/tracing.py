@@ -1,17 +1,22 @@
-"""One trace for each question, sent to Cloud Trace, to Langfuse, to both or to neither.
+"""One trace for each question, sent to every place that is switched on, or to none.
 
+Collector: on when RAILWAY_OTLP_URL holds the address of an OpenTelemetry collector, such as
+http://localhost:4318. It gets names, times and counts, for the Grafana dashboard in observability/.
 Cloud Trace: on when RAILWAY_TRACE=cloud. Names, times and token counts only.
 Langfuse: on when both of its keys are in Secret Manager. It also gets the price of each model call,
 and the words of the question and the answer only when RAILWAY_LANGFUSE_TEXT=on.
 """
 import json
 import os
+import time
 from base64 import b64encode
 from collections import OrderedDict
 from contextlib import contextmanager
 
-from opentelemetry import trace
+from opentelemetry import metrics, trace
+from opentelemetry.exporter.otlp.proto.http.metric_exporter import OTLPMetricExporter
 from opentelemetry.exporter.otlp.proto.http.trace_exporter import OTLPSpanExporter
+from opentelemetry.sdk.metrics.export import PeriodicExportingMetricReader
 from opentelemetry.sdk.resources import Resource
 from opentelemetry.sdk.trace import ReadableSpan, SpanProcessor
 from opentelemetry.sdk.trace.export import BatchSpanProcessor
@@ -90,12 +95,16 @@ def start() -> bool:
     os.environ.setdefault("ADK_CAPTURE_MESSAGE_CONTENT_IN_SPANS", "false")
     from google.adk.telemetry.setup import OTelHooks, maybe_set_otel_providers
 
-    places, about = [], {"service.name": os.getenv("K_SERVICE", "railway-assistant")}
+    places, readers, about = [], [], {"service.name": os.getenv("K_SERVICE", "railway-assistant")}
     if os.getenv("RAILWAY_TRACE") == "cloud":
         from google.adk.telemetry.google_cloud import get_gcp_exporters
 
         about["gcp.project_id"] = os.environ["GOOGLE_CLOUD_PROJECT"]
         places += get_gcp_exporters(enable_cloud_tracing=True).span_processors
+    collector = os.getenv("RAILWAY_OTLP_URL", "").rstrip("/")
+    if collector:
+        places.append(BatchSpanProcessor(OTLPSpanExporter(endpoint=f"{collector}/v1/traces")))
+        readers.append(PeriodicExportingMetricReader(OTLPMetricExporter(endpoint=f"{collector}/v1/metrics"), 5000))
     keys = langfuse_keys()
     if keys:
         places.append(BatchSpanProcessor(LangfuseExporter(
@@ -103,13 +112,40 @@ def start() -> bool:
             headers={"Authorization": "Basic " + b64encode(":".join(keys).encode()).decode(),
                      "x-langfuse-ingestion-version": "4"})))
     if places:
-        maybe_set_otel_providers([OTelHooks(span_processors=[Useful(p) for p in places])], Resource.create(about))
+        maybe_set_otel_providers([OTelHooks([Useful(p) for p in places], readers)], Resource.create(about))
+    if collector:
+        # A counter that starts at zero lets the dashboard see the first question too.
+        for picked in ("gemini", "bert"):
+            for status in ("ok", "blocked", "error"):
+                metrics.get_meter("railway").create_counter("railway.questions").add(0, {"status": status, "picked_by": picked})
     return bool(places)
+
+
+def count(reply, seconds: float) -> None:
+    """The numbers behind the dashboard. They hold no question, no answer and no person."""
+    meter = metrics.get_meter("railway")
+    picked = "bert" if reply.router.get("by") == "bert" else "gemini"
+    meter.create_counter("railway.questions").add(1, {"status": reply.status, "picked_by": picked})
+    meter.create_histogram("railway.answer.seconds", unit="s", explicit_bucket_boundaries_advisory=[
+        0.01, 0.05, 0.1, 0.25, 0.5, 1, 2, 3, 5, 8, 13, 21]).record(seconds, {"picked_by": picked})
+    tokens = meter.create_counter("railway.tokens")
+    tokens.add(reply.input_tokens, {"way": "in"})
+    tokens.add(reply.output_tokens, {"way": "out"})
+    meter.create_counter("railway.model.calls").add(reply.model_calls)
+    price = PRICE.get(reply.model)
+    if price:
+        meter.create_counter("railway.cost.dollars").add(
+            (reply.input_tokens * price[0] + reply.output_tokens * price[1]) / 1e6)
+    for step in reply.steps:
+        meter.create_counter("railway.steps").add(1, {"kind": step["kind"], "name": step["calls"]})
+    for check in reply.checks:
+        meter.create_counter("railway.checks").add(1, {"where": check["where"], "result": check["result"]})
 
 
 @contextmanager
 def question(text: str):
     """Put everything that one question causes under one span, and note its trace ID on the reply."""
+    began = time.perf_counter()
     with trace.get_tracer("railway").start_as_current_span("railway question") as span:
         trace_id = trace.format_trace_id(span.get_span_context().trace_id)
 
@@ -118,6 +154,7 @@ def question(text: str):
             for check in reply.checks:
                 span.set_attribute(f"railway.check.{check['where'].lower().replace(', ', '.').replace(' ', '_')}",
                                    check["result"])
+            count(reply, time.perf_counter() - began)
             if span.is_recording() and shares_text():
                 _words[trace_id] = {"input": text, "output": reply.text}
                 while len(_words) > 100:

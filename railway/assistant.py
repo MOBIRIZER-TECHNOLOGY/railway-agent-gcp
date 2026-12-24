@@ -30,6 +30,7 @@ class Reply:
     input_tokens: int = 0
     output_tokens: int = 0
     trace: str = ""
+    model: str = ""
 
 
 class Assistant:
@@ -55,11 +56,14 @@ class Assistant:
         chooses the agent, bert or gemini. Without it, the setting decides."""
         refused = guard.refusal(text)
         if refused:  # stops here, before the message is stored, traced or sent anywhere
-            return Reply(refused, "blocked", [{"where": "Message rules", "result": "refused"}])
+            reply = Reply(refused, "blocked", [{"where": "Message rules", "result": "refused"}])
+            tracing.count(reply, 0)
+            return reply
         with tracing.question(text) as record:
             reply = await self._answer(text, session_id, {
                 OWNER: owner or self._chat(session_id), STAFF: staff,
                 router.CHOICE: (pick or router.first_choice()) if router.url() else router.GEMINI, router.PICKED: None})
+            reply.model = self.model if isinstance(self.model, str) else ""
             record(reply)
         return reply
 

@@ -16,6 +16,7 @@ It runs in two ways:
 - [Automatic deploy](docs/automatic-deploy.md): how each change goes live by itself, and who can do it.
 - [Railway data](docs/railway-data.md): the made-up database, and how a real system would take its place.
 - [Our own models](docs/machine-learning.md): training, MLflow, the registry, and how a version goes live.
+- [Dashboard](docs/dashboard.md): an OpenTelemetry collector and Grafana on your PC.
 - [Terraform and Kubernetes](docs/terraform-and-kubernetes.md): the same setup from files.
 - [Plan](docs/google-cloud-plan.md): what replaces what, running cost and choices.
 
@@ -61,6 +62,7 @@ Python 3.12, from this folder:
 | `web/` | The test page, its API, Google sign-in, the limits and the public MCP server |
 | `services/` | Our own models, each a small private service. The fare model and the BERT router |
 | `training/` | How the models are trained, tested, and registered in MLflow. It runs on a PC only |
+| `observability/` | A Grafana dashboard with an OpenTelemetry collector, for your own PC |
 | `gateway/` | What API Gateway lets through, with API keys and its own limit |
 | `k8s/` | The same container on GKE. Files only, never run |
 | `evals/` | 37 questions, and the scores that a release must reach |
@@ -120,6 +122,7 @@ A part is off until its setting exists. The sign-in, scrambling, daily counts an
 | Words of each question in Langfuse | `RAILWAY_LANGFUSE_TEXT=on` |
 | Links from the page to Langfuse | `LANGFUSE_PROJECT_ID`, and `LANGFUSE_BASE_URL` outside Europe |
 | Cloud Trace | `RAILWAY_TRACE=cloud` |
+| [Dashboard](docs/dashboard.md) | `RAILWAY_OTLP_URL`, the address of an OpenTelemetry collector |
 
 Each secret reaches the app as a file from Secret Manager, such as `/secrets/railway-signing-key/value`. The values are never in the code.
 

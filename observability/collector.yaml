@@ -1,0 +1,34 @@
+# The collector is one door for all measurements. The app knows only this address. Where the numbers
+# go is decided here, so a client can swap Grafana for another tool without a change to the app.
+receivers:
+  otlp:
+    protocols:
+      http:
+        endpoint: 0.0.0.0:4318
+processors:
+  memory_limiter:
+    check_interval: 1s
+    limit_mib: 256
+  attributes/private: # a second guard: these must never be kept, even if a later version of a library adds them
+    actions:
+      - {key: enduser.id, action: delete}
+      - {key: user.email, action: delete}
+      - {key: user.id, action: delete}
+exporters:
+  prometheus:
+    endpoint: 0.0.0.0:8889
+  otlp_http/tempo:
+    endpoint: http://tempo:4318
+service:
+  telemetry:
+    metrics:
+      level: none
+  pipelines:
+    traces:
+      receivers: [otlp]
+      processors: [memory_limiter, attributes/private]
+      exporters: [otlp_http/tempo]
+    metrics:
+      receivers: [otlp]
+      processors: [memory_limiter]
+      exporters: [prometheus]
