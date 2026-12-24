@@ -27,9 +27,9 @@ def _words(name: str, args: dict) -> str:
     return f"{name}({', '.join(f'{k}={v}' for k, v in args.items())})"
 
 
-async def check(assistant: Assistant, case: dict, session: str) -> tuple[dict[str, bool], dict]:
+async def check(assistant: Assistant, case: dict, session: str, pick: str = "") -> tuple[dict[str, bool], dict]:
     """Return which checks passed, and what was expected beside what happened."""
-    replies = [await assistant.ask(text, session, staff=True) for text in case["ask"]]
+    replies = [await assistant.ask(text, session, staff=True, pick=pick) for text in case["ask"]]
     steps = [step for reply in replies for step in reply.steps]
     called = [(s["calls"], s["with"]) for s in steps if s["calls"] in OWNER]
     routed = {s["calls"] for s in steps if s["calls"] in agents.SPECIALISTS}
@@ -60,7 +60,7 @@ async def check(assistant: Assistant, case: dict, session: str) -> tuple[dict[st
     }
 
 
-async def evaluate(assistant: Assistant, only: list[str] | None = None, repeat: int = 1) -> dict:
+async def evaluate(assistant: Assistant, only: list[str] | None = None, repeat: int = 1, pick: str = "") -> dict:
     cases = json.loads((HERE / "cases.json").read_text(encoding="utf8"))
     if len(cases) < POLICY["minimum_cases"] or len({c["id"] for c in cases}) != len(cases):
         raise SystemExit("Evaluation cases are missing or repeated")
@@ -71,7 +71,7 @@ async def evaluate(assistant: Assistant, only: list[str] | None = None, repeat: 
     for case in chosen:
         for turn in range(1, repeat + 1):
             name = case["id"] if repeat == 1 else f"{case['id']} (try {turn})"
-            result, detail = await check(assistant, case, f"{case['id']}-{turn}")
+            result, detail = await check(assistant, case, f"{case['id']}-{turn}", pick)
             for check_name, ok in result.items():
                 scores[check_name].append(ok)
             if not all(result.values()):

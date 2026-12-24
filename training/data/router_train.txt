@@ -1,0 +1,200 @@
+# Training questions for the router, written by hand. {words in curly brackets} are filled in with made-up values.
+# None of these is an evaluation question. A label stands above its questions. "gemini" means: leave it to Gemini.
+[pnr_agent]
+Please check PNR {pnr}
+Has my booking {pnr} been confirmed yet?
+What's my berth on PNR {pnr}?
+Tell me the waitlist number for {pnr}
+Did PNR {pnr} clear the waiting list?
+Which coach am I in? My PNR is {pnr}
+I want to know my seat number, pnr {pnr}
+Show the booking details of PNR {pnr}
+Is {pnr} still on waiting?
+Will I get a berth on {pnr}?
+What date is my journey on PNR {pnr}?
+PNR {pnr} current status please
+पीएनआर {pnr} की स्थिति बताइए
+मेरा टिकट {pnr} कन्फर्म हुआ क्या?
+पीएनआर {pnr} में कौन सा कोच है?
+{pnr} की वेटिंग कितनी है?
+मेरी सीट कौन सी है, पीएनआर {pnr}
+क्या पीएनआर {pnr} पक्का हो गया?
+पीएनआर नंबर {pnr} चेक करो
+वेटिंग लिस्ट में मेरा नंबर क्या है? {pnr}
+{pnr} पर बर्थ मिली या नहीं?
+मेरी यात्रा किस तारीख को है? पीएनआर {pnr}
+pnr {pnr} ka status batao
+mera ticket confirm hua kya, pnr {pnr}
+{pnr} me seat number kya hai
+waiting kitni hai pnr {pnr} ki
+kaunsa coach mila hai {pnr} par
+pnr {pnr} clear hua ki nahi
+meri berth batao {pnr}
+booking {pnr} pakki hai kya
+pnr check karna hai {pnr}
+{pnr} waiting me hai ya confirm
+[ticket_agent]
+I need a ticket from {from} to {to} on {date}
+Reserve a seat {from} to {to} for {date}
+Which trains go from {from} to {to} on {date}?
+Please cancel my ticket {ticket}
+Change the date of ticket {ticket} to {date}
+I can't travel, drop booking {ticket}
+Postpone ticket {ticket} to {date}
+Show me trains between {from} and {to}
+Get me a berth to {to} from {from} on {date}
+Is there any train to {to} from {from} on {date}?
+Shift my journey {ticket} to {date}
+Cancel {ticket} please, my plan changed
+{from} से {to} का टिकट बुक कर दो, {date}
+{from} से {to} कौन सी ट्रेनें जाती हैं?
+मेरा टिकट {ticket} रद्द करो
+टिकट {ticket} की तारीख बदलकर {date} कर दो
+मुझे {date} को {to} जाना है, {from} से टिकट चाहिए
+{date} को {from} से {to} की ट्रेन दिखाओ
+टिकट {ticket} कैंसल करना है
+{ticket} को {date} पर शिफ्ट करो
+एक सीट बुक करो {from} से {to}
+{from} से {to} के बीच गाड़ियाँ बताओ
+{from} se {to} ticket book karo {date}
+mera ticket {ticket} cancel kar do
+ticket {ticket} ki date badal do, {date} kar do
+{from} to {to} kaunsi train hai {date} ko
+mujhe {to} jana hai {from} se, seat book karni hai
+{ticket} cancel karna hai plan change ho gaya
+{date} ki train dikhao {from} se {to}
+ek berth chahiye {from} se {to} {date}
+journey date aage badhao {ticket}, {date}
+{from} {to} ke beech trains batao
+[status_agent]
+Where has train {train} reached?
+Is {train} on time today?
+When does train {train} get to {to}?
+What is the live position of {train}?
+How many minutes behind is {train}?
+Has train {train} left yet?
+Expected arrival of {train} at {to}
+Track train {train}
+Is train number {train} delayed?
+Which station did {train} cross last?
+What time will {train} be in {to}?
+Running status {train}
+ट्रेन {train} अभी कहाँ पहुँची?
+{train} कितनी लेट है?
+गाड़ी {train} {to} कब पहुँचेगी?
+ट्रेन नंबर {train} समय पर है क्या?
+{train} का रनिंग स्टेटस बताओ
+गाड़ी {train} चल रही है या नहीं?
+{train} ने आखिरी स्टेशन कौन सा पार किया?
+{train} की लोकेशन दिखाओ
+ट्रेन {train} कितने मिनट देरी से है?
+{to} में {train} कितने बजे आएगी?
+train {train} kahan pahunchi
+{train} kitni late chal rahi hai
+{train} {to} kab pahunchegi
+gaadi {train} time par hai kya
+{train} ka running status dikhao
+train number {train} abhi kis station par hai
+{train} chal rahi hai kya aaj
+kitne baje aayegi {train} {to} me
+{train} ki location batao
+gaadi {train} ka delay kitna hai
+[food_agent]
+My meal on PNR {pnr} was cold and tasteless
+I found an insect in the food, PNR {pnr}
+The pantry staff overcharged me on PNR {pnr}
+The dinner served was spoiled, complaint for {pnr}
+Any update on complaint {complaint}?
+The plates were filthy, PNR {pnr}
+Food never arrived for PNR {pnr}
+The caterer behaved badly with my mother, PNR {pnr}
+Has complaint {complaint} been resolved?
+I want to report bad food on {pnr}
+The tea was served in a dirty cup, PNR {pnr}
+What happened to my food complaint {complaint}?
+पीएनआर {pnr} पर खाना ठंडा था
+खाने में बाल निकला, पीएनआर {pnr}
+पैंट्री वाले ने बदतमीज़ी की, पीएनआर {pnr}
+शिकायत {complaint} का क्या हुआ?
+खाना बासी था, शिकायत दर्ज करो {pnr}
+बर्तन बहुत गंदे थे, पीएनआर {pnr}
+मेरी शिकायत {complaint} की स्थिति बताओ
+खाना मिला ही नहीं, पीएनआर {pnr}
+वेटर ने ज़्यादा पैसे लिए, {pnr}
+खराब खाने की शिकायत करनी है, {pnr}
+khana thanda tha pnr {pnr}
+khane me keeda mila {pnr} complaint karni hai
+pantry staff ne badtameezi ki pnr {pnr}
+complaint {complaint} ka kya hua
+bartan gande the {pnr}
+khana kharab tha, shikayat likho {pnr}
+meri complaint {complaint} solve hui kya
+khana aaya hi nahi pnr {pnr}
+chai me makkhi thi {pnr}
+catering wale ne zyada paise liye {pnr}
+[fare_agent]
+How much does {from} to {to} cost in {class}?
+Ticket price {from} to {to}, {class}
+What would I pay for {class} between {from} and {to}?
+Estimate the fare to {to} from {from}
+Is {class} expensive from {from} to {to}?
+Give me the {class} rate for {from} to {to}
+What's the charge for a {class} berth, {from} to {to}?
+Cheapest class from {from} to {to}?
+How many rupees for {from} to {to} in {class} on {date}?
+Price of a train ride to {to} from {from}
+Tell me the cost for {from} {to} {class}
+Approximate fare {from} to {to}
+{from} से {to} का किराया कितना है?
+{class} में {from} से {to} कितने पैसे लगेंगे?
+{to} जाने का कितना खर्च आएगा, {from} से?
+{from} से {to} टिकट का दाम बताओ
+{class} का रेट क्या है, {from} से {to}?
+{date} को {from} से {to} का भाड़ा कितना होगा?
+अंदाज़ा दो {from} से {to} किराया
+{from} से {to} सबसे सस्ता क्लास कौन सा है?
+कितने रुपये लगेंगे {to} तक, {class}?
+{class} टिकट कितने का है {from} से {to}
+{from} se {to} kitna kiraya hai
+{class} me kitne paise lagenge {from} se {to}
+{to} jane ka kharcha kitna hoga {from} se
+ticket ka daam batao {from} {to} {class}
+{from} {to} {class} rate kya hai
+kitne rupaye lagenge {from} se {to} {date}
+sabse sasta class kaunsa hai {from} se {to}
+{class} ka fare batao {from} to {to}
+bhada kitna hai {from} se {to} ka
+andaza do {from} {to} ticket price
+[gemini]
+Good morning
+Thanks a lot
+What can you do?
+Tell me a joke
+How is the weather in {to}?
+Check PNR {pnr} and also tell me where train {train} is
+Cancel ticket {ticket} and give me the fare from {from} to {to}
+And what about tomorrow?
+What did you just say?
+confirm
+Who is the prime minister?
+Book {from} to {to} on {date} and complain about food on {pnr}
+Change it to the next day
+Write a poem about trains
+नमस्ते
+धन्यवाद भाई
+तुम कौन हो?
+आज मौसम कैसा है?
+पीएनआर {pnr} देखो और ट्रेन {train} कितनी लेट है ये भी बताओ
+और कल का?
+कोई गाना सुनाओ
+टिकट {ticket} रद्द करो और {from} से {to} का किराया बताओ
+हाँ कर दो
+वो वाला दिखाओ
+hello bhai
+shukriya
+aap kya kya kar sakte ho
+cricket ka score batao
+pnr {pnr} dekho aur {train} kahan hai wo bhi batao
+haan theek hai kar do
+{from} se {to} fare batao aur ticket {ticket} cancel karo
+aur parso ka?

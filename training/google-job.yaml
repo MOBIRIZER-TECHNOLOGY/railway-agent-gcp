@@ -1,0 +1,23 @@
+# One small training run on Google's own training service, on a normal processor.
+# docs/machine-learning.md fills in PROJECT, REGION, COMMIT and RUN, and starts it.
+# e2-standard-4 is listed at about $0.15 an hour, and the job is stopped after 40 minutes at the latest.
+workerPoolSpecs:
+  - machineSpec:
+      machineType: e2-standard-4
+    replicaCount: 1
+    containerSpec:
+      imageUri: REGION-docker.pkg.dev/PROJECT/railway-live/python:3.12
+      command: [bash, -euc]
+      args:
+        - |
+          python - <<'PY'
+          import io, tarfile, urllib.request
+          code = urllib.request.urlopen("https://codeload.github.com/MOBIRIZER-TECHNOLOGY/railway-agent-gcp/tar.gz/COMMIT").read()
+          tarfile.open(fileobj=io.BytesIO(code)).extractall("/tmp/code", filter="data")
+          PY
+          cd /tmp/code/railway-agent-gcp-*
+          pip install -q --root-user-action=ignore torch --index-url https://download.pytorch.org/whl/cpu
+          pip install -q --root-user-action=ignore transformers onnx onnxruntime
+          python -m training.router --out /gcs/PROJECT-models/router/runs/RUN
+scheduling:
+  timeout: 2400s

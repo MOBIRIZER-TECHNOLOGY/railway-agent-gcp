@@ -15,7 +15,7 @@ This guide follows the setup of the demo in the order it really happened, up to 
 | 12. GitHub link | [Each change goes live by itself](automatic-deploy.md), with no stored key | Google's side is ready since December 24. The four variables on GitHub are left |
 | 13. Railway database | [Made-up trains, PNRs and fares in Firestore](railway-data.md) | Loaded, and in use since December 24 |
 | 14. Fare model | [Our own model, trained and registered in MLflow](machine-learning.md) | Written and tested. Not on Google Cloud yet |
-| 15. BERT router | [Our own small language model that picks the agent](machine-learning.md#next-the-bert-router), and one small training job on Google | Not built yet |
+| 15. BERT router | [Our own small language model that picks the agent](machine-learning.md#the-bert-router), and one small training job on Google | Written. The real training has not run yet |
 | 16. Collector and Grafana | Charts of speed, cost and errors, on a PC | Not built yet |
 | 17. LLM gateway | One door in front of Gemini for limits, logs and switching models | Not built yet |
 | 18. Production | The released version, after an approval | Not done yet |

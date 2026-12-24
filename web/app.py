@@ -7,12 +7,13 @@ import os
 import uuid
 from dataclasses import asdict
 from pathlib import Path
+from typing import Literal
 
 from fastapi import Cookie, Depends, FastAPI, Header, HTTPException, Request
 from fastapi.responses import FileResponse, JSONResponse
 from pydantic import BaseModel, Field
 
-from railway import agents, fares, mcp_server, secrets, store, tracing
+from railway import agents, fares, mcp_server, router, secrets, store, tracing
 from railway.assistant import Assistant
 
 from . import people, public_mcp
@@ -48,6 +49,7 @@ app = FastAPI(title="Railway assistant demo", docs_url=None, redoc_url=None, ope
 
 class Question(BaseModel):
     text: str = Field(min_length=1, max_length=2000)
+    pick: Literal["", "gemini", "bert"] = ""
 
 
 class Change(BaseModel):
@@ -120,6 +122,7 @@ def health() -> dict:
 def start() -> dict:
     """What the page needs before anyone signs in. The client ID is not a secret."""
     return {"model": assistant.model, "client_id": people.client_id(), "stand_in": people.stand_in_allowed(),
+            "bert": bool(router.url()), "picks_first": router.first_choice(),
             "mcp": f"{os.getenv('RAILWAY_URL', '').rstrip('/')}/mcp" if outside else ""}
 
 
@@ -137,6 +140,7 @@ async def parts(_: Person = Depends(staff)) -> dict:
         "mcp": {"tools": sorted(listed & offered), "kept_from_the_model": sorted(listed - offered)},
         "data": store.name(),
         "fare_model": "private service" if fares.url() else "inside the app" if fares.ready() else "off",
+        "router": {"bert": bool(router.url()), "first": router.first_choice()},
         "outside_mcp": bool(outside),
         "armor": bool(assistant.armor.template),
         "limits": [words for *_, words in minute.rules] + daily.rules,
@@ -178,7 +182,7 @@ async def ask(question: Question, who: Person = Depends(person), chat: str | Non
     # Traces and logs only ever see this hash, and two people on one computer never share a conversation.
     session = hmac.digest((chat or new).encode(), who.id.encode(), hashlib.sha256).hex()[:32]
     try:
-        body, code = asdict(await assistant.ask(question.text, session, who.id, who.staff)), 200
+        body, code = asdict(await assistant.ask(question.text, session, who.id, who.staff, question.pick)), 200
     except Exception as error:  # the page gets a plain message, the log gets the type and no question text
         log.error("question failed: %s", type(error).__name__)
         body, code = {"text": "The assistant is unavailable right now.", "status": "error"}, 503

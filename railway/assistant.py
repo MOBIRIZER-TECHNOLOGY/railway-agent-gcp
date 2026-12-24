@@ -8,7 +8,7 @@ from google.adk.runners import Runner
 from google.adk.sessions import InMemorySessionService
 from google.genai import types
 
-from . import agents, guard, mcp_server, tracing
+from . import agents, guard, mcp_server, router, tracing
 from .armor import Armor
 from .standin import StandIn
 
@@ -25,6 +25,7 @@ class Reply:
     status: str = "ok"  # ok, blocked or error
     checks: list[dict] = field(default_factory=list)  # the safety checks, in order
     steps: list[dict] = field(default_factory=list)  # the agents and tools called, in order
+    router: dict = field(default_factory=dict)  # what BERT said, when it was asked
     model_calls: int = 0
     input_tokens: int = 0
     output_tokens: int = 0
@@ -49,13 +50,16 @@ class Assistant:
     def tickets(self, session_id: str) -> dict[str, dict]:
         return mcp_server.tickets(self._chat(session_id))
 
-    async def ask(self, text: str, session_id: str, owner: str = "", staff: bool = False) -> Reply:
-        """`owner` is whose tickets these are. Without one, each conversation has its own."""
+    async def ask(self, text: str, session_id: str, owner: str = "", staff: bool = False, pick: str = "") -> Reply:
+        """`owner` is whose tickets these are. Without one, each conversation has its own. `pick` says who
+        chooses the agent, bert or gemini. Without it, the setting decides."""
         refused = guard.refusal(text)
         if refused:  # stops here, before the message is stored, traced or sent anywhere
             return Reply(refused, "blocked", [{"where": "Message rules", "result": "refused"}])
         with tracing.question(text) as record:
-            reply = await self._answer(text, session_id, {OWNER: owner or self._chat(session_id), STAFF: staff})
+            reply = await self._answer(text, session_id, {
+                OWNER: owner or self._chat(session_id), STAFF: staff,
+                router.CHOICE: (pick or router.first_choice()) if router.url() else router.GEMINI, router.PICKED: None})
             record(reply)
         return reply
 
@@ -95,3 +99,5 @@ class Assistant:
             if event.author == "railway_supervisor" and event.content and not event.get_function_calls():
                 words = "".join(p.text or "" for p in event.content.parts or [] if not p.thought)
                 reply.text = words or reply.text
+        after = await self.sessions.get_session(app_name=APP, user_id="demo", session_id=session_id)
+        reply.router = (after.state if after else {}).get(router.PICKED) or {}

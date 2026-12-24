@@ -6,7 +6,7 @@ import httpx
 import pytest
 from fastapi.testclient import TestClient
 
-from railway import agents, dummy, fares, mcp_server
+from railway import agents, dummy, fares, mcp_server, private
 from railway.assistant import Assistant
 from services.fare import app as service
 from services.fare import model
@@ -48,7 +48,7 @@ def test_the_private_service_is_called_with_a_pass_of_our_own(monkeypatch):
 
     monkeypatch.setenv("RAILWAY_FARE_URL", "https://fare.example/")
     monkeypatch.setattr("google.oauth2.id_token.fetch_id_token", lambda _, audience: f"pass for {audience}")
-    monkeypatch.setattr(fares.httpx, "post", post)
+    monkeypatch.setattr(private.httpx, "post", post)
     assert fares.estimate(1000, "3A", 30) == 777
     assert sent == [("https://fare.example/predict", "Bearer pass for https://fare.example")]
 

@@ -40,6 +40,7 @@
 <div id="inside" hidden>
 <h2>Ask a question</h2>
 <form class="row"><input id="text" aria-label="Your question" placeholder="Ask about a PNR, train, ticket or meal" autocomplete="off" maxlength="500" required><button class="main">Ask</button></form>
+<p id="picker" hidden><label>Who picks the agent? <select id="pick"><option value="gemini">Gemini</option><option value="bert">Our own BERT model</option></select></label></p>
 <div class="wrap" id="ideas"></div>
 </div>
 
@@ -91,6 +92,10 @@ function path(reply) {
     {refused: 'bad', unavailable: 'bad', passed: 'good'}[c.result] || '');
   const last = checks.at(-1)?.where === 'Model Armor, answer' ? checks.pop() : null;
   checks.forEach(show);
+  const r = reply.router || {};
+  if (r.agent) add(r.failed ? 'BERT did not answer, so Gemini picked the agent' : r.by === 'bert'
+    ? `BERT picked ${r.agent}: ${Math.round(r.chance * 100)}% sure, in ${r.milliseconds} ms`
+    : `BERT left it to Gemini: ${Math.round(r.chance * 100)}% for ${r.agent}`);
   for (const s of reply.steps || []) add(s.kind === 'agent' ? `${s.agent} asks ${s.calls}`
     : `${s.agent} calls MCP tool ${s.calls}(${Object.entries(s.with).map(([k, v]) => `${k}: ${v}`).join(', ')})`);
   if (last) show(last);
@@ -115,7 +120,7 @@ async function run(work) {
   try { await work(); } catch { show('Something went wrong', {text: 'The assistant did not answer. Please try again.'}, make('ol')); }
   busy = false; document.querySelectorAll('button').forEach(b => b.disabled = false);
 }
-const ask = (text, token) => run(async () => { show(text, await read(await post('/api/ask', {text}, token), token === undefined)); await refresh(); });
+const ask = (text, token) => run(async () => { show(text, await read(await post('/api/ask', {text, pick: setup.bert ? $('pick').value : ''}, token), token === undefined)); await refresh(); });
 
 const testLimit = () => run(async () => {
   let good = 0, reply;
@@ -179,6 +184,7 @@ async function openStaffPart() {
     ['Model Armor', p.armor ? 'On, for each question and each answer.' : 'Off.'],
     ['Railway data', `Made up, read from ${p.data === 'firestore' ? 'a Firestore database' : 'memory'}.`],
     ['Fare model', `${{'private service': 'On, in a private service of its own', 'inside the app': 'On, inside the app', off: 'Off'}[p.fare_model]}.`],
+    ['Who picks the agent', p.router.bert ? `The page has a switch between Gemini and our own BERT model. First choice: ${p.router.first}.` : 'Gemini. The BERT model is not connected.'],
     ['MCP server inside', `On, with ${p.mcp.tools.length} tools for the agents. Kept from the AI: ${p.mcp.kept_from_the_model.join(', ')}.`],
     ['MCP server for others', p.outside_mcp ? 'On, after Google sign-in.' : 'Off, because a key or setting is missing.'],
     ['Secret Manager', `${loaded} of ${all} keys loaded from Secret Manager.`],
@@ -191,7 +197,7 @@ async function openStaffPart() {
 }
 
 fetch('/api/start').then(r => r.json()).then(p => {
-  setup = p;
+  setup = p; $('picker').hidden = !p.bert; $('pick').value = p.picks_first;
   $('model').textContent = p.model === 'stand-in' ? 'Simple rules stand in for the AI model.' : `AI model: ${p.model}.`;
   $('mcp').textContent = p.mcp; $('outside').hidden = !p.mcp;
   if (p.stand_in) {

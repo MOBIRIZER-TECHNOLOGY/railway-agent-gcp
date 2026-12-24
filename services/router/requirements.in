@@ -1,0 +1,5 @@
+fastapi
+uvicorn
+numpy
+onnxruntime
+tokenizers<0.24  # the version that training uses

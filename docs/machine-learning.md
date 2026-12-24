@@ -5,7 +5,7 @@ Not every job needs a large AI model. A fare is a number, so a small model of ou
 | Model | Its job | Where it stands |
 | --- | --- | --- |
 | Fare model, a linear regression | Estimates a fare from the distance, the class and the days before the trip | Trained, tested and registered. Not on Google Cloud yet |
-| BERT router, a small language model | Reads a question and picks the right agent, in place of Gemini | Not built yet |
+| BERT router, a small language model | Reads a question and picks the right agent, in place of Gemini | Written and tried with a toy model. The real training has not run yet |
 
 ## The path of a model, from data to users
 
@@ -133,19 +133,133 @@ gcloud run services update railway-staging --region=$REGION --update-env-vars=RA
 
 On GitHub, add the variable `GCP_MODELS` with the value `["fare"]`. From then on, each promoted model goes live by itself.
 
-## Next: the BERT router
+## The BERT router
 
-**Not built yet.** The plan:
+Gemini normally does two small jobs around each question: it picks the agent, and at the end it words the answer. For a simple question, a small model of our own can pick the agent. The chosen agent then answers the person directly. That saves two of the four Gemini calls.
 
-1. **Data:** a few hundred short questions in Hindi, English and Hinglish, written for training. The questions of the evaluation stay out of it.
-2. **Train:** fine-tune a small BERT model on a PC. Then run the same training once on Google's training service, on a normal processor, to see how that works. The cost is checked first.
-3. **Track and register:** in MLflow, as `railway-router`, with the same rule for the champion.
-4. **Compare with Gemini:** how often each picks the right agent, how fast, and at what cost.
-5. **Use:** a switch on the page chooses BERT or Gemini. When BERT is not sure, Gemini decides.
+**When Gemini still decides:** BERT is less than 80% sure, the message holds two requests, it is a greeting, or the router doesn't answer. So the router can make a question cheaper, but it can't block one.
+
+**The switch:** the page has a choice, **Who picks the agent?** It shows only when the router is connected. Each answer then says who picked, how sure it was and how long it took. Gemini is the first choice until `RAILWAY_ROUTER=bert` is set.
+
+### How it is trained
+
+- **The start:** DistilBERT multilingual, a free model from Hugging Face that has read Wikipedia in 104 languages. We only teach it our six answers: five agents, and "leave it to Gemini".
+- **The questions:** 192 written by hand in English, Hindi and Hinglish. Each is used four times with other made-up numbers and cities, which gives 768.
+- **The test:** 72 other questions with other wordings. A test in the pipeline makes sure that none of them, and none of the evaluation questions, is in the training set.
+- **The rule:** a version needs at least 85% on the test, and must beat the champion.
+- **The file:** the finished model is made smaller and runs without PyTorch, on a normal processor.
+
+The model file is too big for Git, so it goes into a private bucket. Git keeps `services/router/champion.json`, with the version, its scores and the file's fingerprint. The service checks the fingerprint when it starts. If the file is missing or changed, the start fails, and Cloud Run keeps the version before it.
+
+### Train it on a PC
+
+    .venv-train/bin/pip install -r training/requirements.txt       # Windows: .venv-train\Scripts\pip
+    .venv-train/bin/python -m training.router                       # Windows: .venv-train\Scripts\python
+
+It needs no graphics card. `--tiny` tries the same steps with a toy model, which is never promoted.
+
+### Train it once on Google
+
+**Not run yet.** This is what a team would use when a PC is too small, or when training must run on a schedule. The job rents one computer, trains, writes the files to the bucket and gives the computer back.
+
+**What it costs:** Google lists the machine at about $0.15 an hour. The job is stopped after 40 minutes at the latest, so expect about 10 cents, with a little more for its disk.
+
+```bash
+export PROJECT=railway-agent-demo REGION=asia-south1
+export BUCKET=$PROJECT-models TRAIN=railway-training@$PROJECT.iam.gserviceaccount.com
+gcloud config set project $PROJECT
+gcloud storage buckets create gs://$BUCKET --location=$REGION --uniform-bucket-level-access --public-access-prevention
+gcloud iam service-accounts create railway-training
+gcloud storage buckets add-iam-policy-binding gs://$BUCKET \
+  --member=serviceAccount:$TRAIN --role=roles/storage.objectUser --format='value(etag)'
+```
+
+The job starts from the same Python image as the app, kept in our own store:
+
+```bash
+export PYTHON=$(grep -o 'python:3.12-slim@sha256:[0-9a-f]*' Dockerfile)
+export COPY=$REGION-docker.pkg.dev/$PROJECT/railway-live/python:3.12
+gcloud auth configure-docker $REGION-docker.pkg.dev --quiet
+docker pull $PYTHON && docker tag $PYTHON $COPY && docker push $COPY
+```
+
+Start it, then follow its log:
+
+```bash
+export RUN=first COMMIT=$(git rev-parse HEAD)
+sed "s/PROJECT/$PROJECT/g; s/REGION/$REGION/g; s/COMMIT/$COMMIT/g; s/RUN/$RUN/g" training/google-job.yaml > /tmp/job.yaml
+gcloud ai custom-jobs create --region=$REGION --display-name=railway-router-$RUN \
+  --config=/tmp/job.yaml --service-account=$TRAIN
+gcloud ai custom-jobs list --region=$REGION --limit=1 --format='value(name,state)'
+```
+
+`gcloud ai custom-jobs stream-logs NAME` shows the log. The scores are its last lines.
+
+### Compare, register and promote
+
+This tests the finished file once more, keeps it in MLflow, and promotes it if it is good enough:
+
+```bash
+python3 -m venv .venv-train && .venv-train/bin/pip install -q mlflow onnxruntime tokenizers
+gcloud storage cp -r gs://$BUCKET/router/runs/$RUN /tmp/router
+.venv-train/bin/python -m training.router --register /tmp/router
+```
+
+If it is promoted as v1, put the files where the service looks, and commit `services/router/champion.json`:
+
+```bash
+gcloud storage cp models/router/v1/* gs://$BUCKET/router/v1/
+```
+
+Then ask Gemini the same 72 questions, which costs a cent or two. It prints both models side by side:
+
+```bash
+source .venv/bin/activate
+export GOOGLE_GENAI_USE_ENTERPRISE=TRUE GOOGLE_CLOUD_PROJECT=$PROJECT GOOGLE_CLOUD_LOCATION=global
+python -m evals.router
+```
+
+To show it in Google's own Model Registry too, list it there. That starts no machine:
+
+```bash
+gcloud ai models upload --region=$REGION --display-name=railway-router --version-aliases=champion \
+  --artifact-uri=gs://$BUCKET/router/v1 --container-image-uri=$REGION-docker.pkg.dev/$PROJECT/railway-live/router:first \
+  --container-predict-route=/route --container-health-route=/health --container-ports=8080
+```
+
+### Put the router on Cloud Run
+
+After `champion.json` is on `main`. The service reads the bucket and can't change it:
+
+```bash
+export ROUTER_SA=railway-router@$PROJECT.iam.gserviceaccount.com IMAGE=$REGION-docker.pkg.dev/$PROJECT/railway-live/router:first
+export SA=railway-app@$PROJECT.iam.gserviceaccount.com LIVE=railway-live-deploy@$PROJECT.iam.gserviceaccount.com
+gcloud iam service-accounts create railway-router
+gcloud storage buckets add-iam-policy-binding gs://$BUCKET \
+  --member=serviceAccount:$ROUTER_SA --role=roles/storage.objectViewer --format='value(etag)'
+docker build -t $IMAGE -f services/router/Dockerfile . && docker push $IMAGE
+gcloud run deploy railway-router --image $IMAGE --region $REGION --no-allow-unauthenticated \
+  --service-account $ROUTER_SA --max-instances 1 --memory 1Gi --timeout 30 \
+  --add-volume=name=models,type=cloud-storage,bucket=$BUCKET,readonly=true \
+  --add-volume-mount=volume=models,mount-path=/models --set-env-vars=MODEL_FOLDER=/models/router --quiet
+gcloud run services add-iam-policy-binding railway-router --region=$REGION \
+  --member=serviceAccount:$SA --role=roles/run.invoker --format='value(etag)'
+gcloud run services add-iam-policy-binding railway-router --region=$REGION \
+  --member=serviceAccount:$LIVE --role=roles/run.developer --format='value(etag)'
+gcloud iam service-accounts add-iam-policy-binding $ROUTER_SA \
+  --member=serviceAccount:$LIVE --role=roles/iam.serviceAccountUser --format='value(etag)'
+gcloud run services update railway-staging --region=$REGION \
+  --update-env-vars=RAILWAY_ROUTER_URL=$(gcloud run services describe railway-router --region=$REGION --format='value(status.url)')
+```
+
+On GitHub, set the variable `GCP_MODELS` to `["fare", "router"]`, or `["router"]` without the fare model.
+
+**What it costs:** the service sleeps when nobody asks, so it should stay in Cloud Run's free amount. The model file is a fraction of a gigabyte, which is under a cent a month to store. After a sleep, the first question waits some seconds.
 
 ## Sources
 
 - [Google: Model Registry](https://docs.cloud.google.com/gemini-enterprise-agent-platform/machine-learning/model-registry/introduction)
 - [Google: model versions](https://docs.cloud.google.com/vertex-ai/docs/model-registry/versioning)
 - [Google: Experiments](https://docs.cloud.google.com/vertex-ai/docs/experiments/intro-vertex-ai-experiments)
+- [Hugging Face: DistilBERT multilingual](https://huggingface.co/distilbert/distilbert-base-multilingual-cased)
 - [Google: prices for training and endpoints](https://cloud.google.com/vertex-ai/pricing)

@@ -7,7 +7,7 @@ from google.adk.tools import BaseTool, ToolContext
 from google.adk.tools.mcp_tool import McpToolset, StreamableHTTPConnectionParams
 from google.genai import types
 
-from . import fares
+from . import fares, router
 
 PENDING = "pending_change"  # the ID of the one change that waits for the user's yes
 
@@ -116,5 +116,5 @@ def build(model, mcp_url: str, headers, without: frozenset[str] = frozenset()) -
     return LlmAgent(
         name="railway_supervisor", model=model, sub_agents=specialists,
         instruction=SUPERVISOR + (KEEP_ESTIMATE if any(s.name == "fare_agent" for s in specialists) else ""),
-        before_agent_callback=settle_pending, generate_content_config=settings,
+        before_agent_callback=settle_pending, before_model_callback=router.before_gemini, generate_content_config=settings,
     )

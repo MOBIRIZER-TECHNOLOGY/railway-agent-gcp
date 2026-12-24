@@ -1,0 +1,79 @@
+# Test questions for the router. It never sees them in training, and their wording differs on purpose.
+[pnr_agent]
+Could you look up reservation {pnr} for me?
+Am I still waitlisted? {pnr}
+Where will I be sitting? PNR {pnr}
+Did my reservation {pnr} go through?
+{pnr} वाली टिकट का क्या हाल है?
+बताओ मेरी बर्थ मिल गई क्या, {pnr}
+पीएनआर {pnr} में कौन सी सीट दी है?
+प्रतीक्षा सूची में कितने आगे हूँ? {pnr}
+bhai {pnr} confirm ho gaya?
+{pnr} pe konsi seat mili
+meri waiting aage badhi kya {pnr}
+pnr dekh ke batao {pnr}
+[ticket_agent]
+Two of us want to go to {to} from {from} on {date}, arrange it
+I no longer need ticket {ticket}
+Can you move my trip {ticket} to {date}?
+What are my train options {from} to {to}, {date}?
+{date} के लिए {from} से {to} सीट आरक्षित करो
+{ticket} वाली यात्रा अब नहीं करनी, हटा दो
+मेरी यात्रा {ticket} आगे बढ़ाकर {date} करो
+{to} के लिए {from} से कोई गाड़ी है क्या {date} को?
+{from} se {to} reservation kara do {date}
+{ticket} wala ticket hata do
+{ticket} ko {date} ke liye kar do
+{to} ke liye {from} se koi gaadi hai?
+[status_agent]
+Any idea where {train} is right now?
+Will {train} make it to {to} on schedule?
+Is {train} running late again?
+At what hour does {train} pull into {to}?
+{train} अभी किस जगह है?
+क्या {train} आज देर से चल रही है?
+{to} स्टेशन पर {train} का समय क्या है?
+गाड़ी नंबर {train} निकल गई क्या?
+{train} nikli ya nahi
+abhi {train} kaha par hai
+{train} late to nahi hai na
+{to} kitne baje lagegi {train}
+[food_agent]
+The rice on board was stale, my PNR is {pnr}
+Nobody cleaned the dining trays, {pnr}
+Please tell me how far complaint {complaint} has got
+The pantry man was very rude to us, {pnr}
+सब्ज़ी से बदबू आ रही थी, पीएनआर {pnr}
+कैटरिंग वाले ने गाली दी, {pnr}
+{complaint} शिकायत पर कार्रवाई हुई क्या?
+पानी की बोतल गंदी थी, {pnr}
+roti kachchi thi aur dal khatti {pnr}
+{complaint} pe koi action hua?
+thali me gandagi thi {pnr}
+pantry wala bahut rude tha {pnr}
+[fare_agent]
+What will {class} set me back from {from} to {to}?
+Roughly how expensive is a trip from {from} to {to}?
+Quote me {class}, {from} to {to}
+Is the {class} ticket to {to} from {from} under 2000 rupees?
+{from} से {to} जाने में कितना लगेगा?
+{class} की कीमत बताइए, {from} से {to}
+{to} की टिकट महंगी है क्या {from} से?
+{from} से {to} का टिकट कितने में मिलेगा?
+{from} {to} kitne me padega
+{class} mehenga hai kya {from} se {to}
+{to} ki ticket kitne ki hai {from} se
+price bolo {from} to {to} {class}
+[gemini]
+Hey there
+You are very helpful
+Recommend a good movie
+What is PNR {pnr} status and how much is {from} to {to} in {class}?
+कैसे हो?
+ठीक है, समझ गया
+भारत की राजधानी क्या है?
+ट्रेन {train} कहाँ है और मेरा टिकट {ticket} रद्द भी कर दो
+kaise ho
+theek hai samajh gaya
+{pnr} ka status aur {from} se {to} ka fare dono batao
+uske baad wali dikhao

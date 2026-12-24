@@ -9,3 +9,4 @@ terraform.tfvars
 mlflow.db
 mlruns/
 mlartifacts/
+models/

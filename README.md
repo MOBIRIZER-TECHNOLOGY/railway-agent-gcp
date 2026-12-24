@@ -59,7 +59,7 @@ Python 3.12, from this folder:
 | --- | --- |
 | `railway/` | The agents, the MCP server with the tools, the made-up data and where it is read from, safety checks, stand-in model and tracing |
 | `web/` | The test page, its API, Google sign-in, the limits and the public MCP server |
-| `services/` | Our own models, each a small private service. Today: the fare model |
+| `services/` | Our own models, each a small private service. The fare model and the BERT router |
 | `training/` | How the models are trained, tested, and registered in MLflow. It runs on a PC only |
 | `gateway/` | What API Gateway lets through, with API keys and its own limit |
 | `k8s/` | The same container on GKE. Files only, never run |
@@ -109,6 +109,7 @@ A part is off until its setting exists. The sign-in, scrambling, daily counts an
 | Scrambling account numbers, and tokens for MCP clients | Secret `railway-signing-key` |
 | Railway data from Firestore | `RAILWAY_DATA=firestore`, after [loading it](docs/railway-data.md) |
 | Fare agent | `RAILWAY_FARE_URL`, the address of the [fare model](docs/machine-learning.md) |
+| BERT router | `RAILWAY_ROUTER_URL`, the address of the [router](docs/machine-learning.md#the-bert-router). `RAILWAY_ROUTER=bert` makes it the first choice |
 | Daily counts | A Firestore database in the project |
 | Gemini | `RAILWAY_MODEL=gemini-3.5-flash-lite` |
 | Public MCP server | `RAILWAY_URL` with the app's own https address, and secret `google-oauth-client-secret` |
