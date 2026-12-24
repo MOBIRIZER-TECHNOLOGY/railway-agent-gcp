@@ -6,7 +6,7 @@ spec:
   template:
     metadata:
       annotations:
-        # One copy, because conversations are kept in memory in this demo. It drops to zero when idle.
+        # One copy, because conversations and tickets are kept in memory in this demo. It drops to zero when idle.
         autoscaling.knative.dev/maxScale: "1"
     spec:
       serviceAccountName: app@example.iam.gserviceaccount.com # from-param: ${service_account}
@@ -38,12 +38,24 @@ spec:
               value: global # from-param: ${model_location}
             - name: RAILWAY_ARMOR # empty means that Model Armor is off
               value: "" # from-param: ${armor_template}
-          # Uncomment both blocks once the two Langfuse secrets exist. Without them, leave this as it is.
-          # volumeMounts:
-          #   - { name: langfuse-public, mountPath: /secrets/langfuse-public-key }
-          #   - { name: langfuse-secret, mountPath: /secrets/langfuse-secret-key }
-      # volumes:
-      #   - name: langfuse-public
-      #     secret: { secretName: langfuse-public-key, items: [{ key: latest, path: value }] }
-      #   - name: langfuse-secret
-      #     secret: { secretName: langfuse-secret-key, items: [{ key: latest, path: value }] }
+            - name: RAILWAY_GOOGLE_CLIENT_ID # without it, nobody can ask a question
+              value: "" # from-param: ${google_client_id}
+            - name: RAILWAY_URL # this service's own https address. Without it, the public MCP server is off
+              value: "" # from-param: ${public_url}
+            - name: RAILWAY_STAFF # emails of staff, with spaces between them
+              value: "" # from-param: ${staff}
+          volumeMounts:
+            - { name: signing-key, mountPath: /secrets/railway-signing-key }
+            - { name: google-secret, mountPath: /secrets/google-oauth-client-secret }
+            - { name: langfuse-public, mountPath: /secrets/langfuse-public-key }
+            - { name: langfuse-secret, mountPath: /secrets/langfuse-secret-key }
+      # Cloud Run does not start while one of these secrets is missing. Take out the ones you don't use.
+      volumes:
+        - name: signing-key
+          secret: { secretName: railway-signing-key, items: [{ key: latest, path: value }] }
+        - name: google-secret
+          secret: { secretName: google-oauth-client-secret, items: [{ key: latest, path: value }] }
+        - name: langfuse-public
+          secret: { secretName: langfuse-public-key, items: [{ key: latest, path: value }] }
+        - name: langfuse-secret
+          secret: { secretName: langfuse-secret-key, items: [{ key: latest, path: value }] }

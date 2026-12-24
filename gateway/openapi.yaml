@@ -3,7 +3,7 @@
 swagger: "2.0"
 info:
   title: Railway assistant
-  description: The public door to the demo. The page is open, and every question needs an API key.
+  description: A door for apps of partners. The page is open. A question needs an API key and Google sign-in.
   version: "1"
 schemes: [https]
 produces: [application/json]
@@ -19,7 +19,7 @@ x-google-management:
   quota:
     limits:
       # Google counts this for the project that a key belongs to, so keys of one project share it.
-      # The app counts each key by itself, in web/limits.py.
+      # The app counts each person by itself, in web/limits.py.
       - name: questions-per-minute
         metric: questions
         unit: "1/min/{project}"
@@ -39,13 +39,62 @@ paths:
       responses:
         "200":
           description: The page
+  /privacy:
+    get:
+      operationId: privacy
+      summary: What the demo does with a sign-in
+      produces: [text/html]
+      responses:
+        "200":
+          description: The page
+  /api/start:
+    get:
+      operationId: start
+      summary: What the page needs before sign-in
+      responses:
+        "200":
+          description: The settings
+  /api/me:
+    get:
+      operationId: me
+      summary: The role of the person who signed in, and the changes that wait for them
+      responses:
+        "200":
+          description: The role
+        "401":
+          description: Not signed in
   /api/parts:
     get:
       operationId: parts
-      summary: What is switched on, with no keys in it
+      summary: What is switched on, for staff, with no keys in it
       responses:
         "200":
           description: The parts
+        "403":
+          description: Not staff
+  /api/changes:
+    post:
+      operationId: changes
+      summary: Say yes to a change that waits
+      consumes: [application/json]
+      parameters:
+        - name: change
+          in: body
+          required: true
+          schema:
+            type: object
+            required: [id]
+            properties:
+              id:
+                type: string
+      security:
+        - api_key: []
+      x-google-quota:
+        metricCosts:
+          questions: 1
+      responses:
+        "200":
+          description: What was done
   /api/ask:
     post:
       operationId: ask

@@ -7,3 +7,7 @@ owner                = "user:you@example.com"
 # Only if gcloud already made these in the project:
 # app_account_exists = true
 # existing_budget_id = "last part of the budget's name"
+# For Google sign-in and the public MCP server:
+# google_client_id = "your-client-id.apps.googleusercontent.com"
+# public_urls      = { staging = "https://your-staging-address.run.app" }
+# staff            = "you@example.com"

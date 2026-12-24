@@ -4,6 +4,7 @@ import json
 import re
 import threading
 import time
+from datetime import datetime, timedelta
 from http.server import BaseHTTPRequestHandler, HTTPServer
 from pathlib import Path
 
@@ -19,8 +20,9 @@ from railway import agents, mcp_server, secrets, tracing
 from railway.armor import Armor
 from railway.assistant import Assistant
 from web import app as web
-from web.limits import Limits
+from web.limits import INDIA, DailyLimits, MemoryCounts, MinuteLimits
 
+VISITOR, STAFF = {"x-sign-in": "stand-in visitor"}, {"x-sign-in": "stand-in staff"}
 TEMPLATE = "projects/demo/locations/asia-south1/templates/railway"
 
 
@@ -46,7 +48,7 @@ class FakeArmor:
 
 def ask(assistant, *lines, session="s"):
     async def run():
-        return [await assistant.ask(line, session) for line in lines]
+        return [await assistant.ask(line, session, staff=True) for line in lines]
     return asyncio.run(run())
 
 
@@ -83,8 +85,8 @@ def test_a_prepared_change_runs_out(monkeypatch):
     later = time.monotonic() + mcp_server.CHANGE_LIVES_SECONDS + 1
     monkeypatch.setattr(mcp_server.time, "monotonic", lambda: later)
     chat = mcp_server._chat(a._chat("s"))
-    ctx = type("Ctx", (), {"headers": {mcp_server.CHAT_HEADER: a._chat("s")}})()
-    answer = mcp_server.confirm_change(next(iter(chat["changes"])), ctx)
+    answer = mcp_server.settle(a._chat("s"), next(iter(chat["changes"])), staff=True)
+    assert not mcp_server.waiting(a._chat("s"))
     assert answer["status"] == "NOT_FOUND" and a.tickets("s")["12345"]["status"] == "BOOKED"
 
 
@@ -136,40 +138,44 @@ def test_a_fault_in_armor_does_not_open_the_door(fake):
 
 
 # Limits
-def test_each_caller_has_its_own_limit_and_gets_it_back():
+def test_each_person_has_their_own_limit_and_gets_it_back():
     now = [0.0]
-    limits = Limits(caller=2, everyone=5, day=100, clock=lambda: now[0])
+    limits = MinuteLimits(person=2, everyone=5, clock=lambda: now[0])
     assert [limits.refusal("a") is None for _ in range(3)] == [True, True, False]
     assert limits.refusal("b") is None
     assert limits.refusal("a")["wait"] == 61
     now[0] = 61
-    assert limits.refusal("a") is None
+    assert limits.refusal("a") is None and len(limits.seen) == 2
 
 
-def test_the_daily_limit_holds_for_everyone_and_old_callers_are_forgotten():
-    now = [0.0]
-    limits = Limits(caller=9, everyone=9, day=3, clock=lambda: now[0])
-    for n in range(3):
-        assert limits.refusal(f"caller-{n}") is None
-        now[0] += 120
-    assert "a day" in limits.refusal("someone else")["rule"]
-    assert len(limits.seen) <= 4
+def test_the_daily_limits_hold_and_start_again_at_midnight_in_india():
+    now = [datetime(2027, 1, 20, 23, 0, tzinfo=INDIA)]
+    limits = DailyLimits("questions", 2, 3, MemoryCounts(), clock=lambda: now[0])
+
+    def count(*people):
+        return [asyncio.run(limits.refusal(person)) for person in people]
+    assert count("a", "a") == [(None, 1), (None, 0)]
+    (mine, _), (fine, left), (all_, _) = count("a", "b", "b")
+    assert "each person" in mine["rule"] and mine["wait"] == 3601
+    assert fine is None and left == 1 and "everyone together" in all_["rule"]
+    now[0] += timedelta(hours=1)
+    assert count("a") == [(None, 1)]
 
 
-def test_a_key_is_limited_even_when_its_cookie_changes(monkeypatch):
-    monkeypatch.setattr(web, "limits", Limits(caller=2))
-    codes = [TestClient(web.app).post("/api/ask", json={"text": "Hello"}, headers={"x-api-key": "k"}).status_code
-             for _ in range(3)]
-    assert codes == [200, 200, 429]
+def test_no_question_goes_out_when_the_count_is_unknown(monkeypatch):
+    async def broken(*_):
+        raise TimeoutError
+    monkeypatch.setattr(web, "minute", MinuteLimits())
+    monkeypatch.setattr(web.daily.counts, "add", broken)
+    monkeypatch.setattr(web.assistant, "ask", None)
+    assert TestClient(web.app).post("/api/ask", json={"text": "Hello"}, headers=VISITOR).status_code == 503
 
 
 def test_trying_the_limit_calls_no_model(monkeypatch):
-    async def never(*_):
-        raise AssertionError("the model was asked")
-    monkeypatch.setattr(web, "practice", Limits())
-    monkeypatch.setattr(web.assistant, "ask", never)
+    monkeypatch.setattr(web, "practice", MinuteLimits())
+    monkeypatch.setattr(web.assistant, "ask", None)
     client = TestClient(web.app)
-    answers = [client.post("/api/limit-test", headers={"x-api-key": "k"}) for _ in range(11)]
+    answers = [client.post("/api/limit-test", headers=VISITOR) for _ in range(11)]
     assert [a.status_code for a in answers] == [200] * 10 + [429]
     assert int(answers[-1].headers["retry-after"]) > 0
 
@@ -184,12 +190,12 @@ def keys(folder: Path) -> None:
 def test_the_app_runs_without_secrets_and_never_shows_them(monkeypatch, tmp_path):
     monkeypatch.setenv("RAILWAY_SECRETS", str(tmp_path))
     client = TestClient(web.app)
-    before = client.get("/api/parts").json()
-    assert before["secrets"] == {"langfuse-public-key": False, "langfuse-secret-key": False}
+    before = client.get("/api/parts", headers=STAFF).json()
+    assert len(before["secrets"]) == 4 and not any(before["secrets"].values())
     assert secrets.read("langfuse-secret-key") is None and not before["langfuse"]["on"]
     keys(tmp_path)
-    after = client.get("/api/parts")
-    assert after.json()["langfuse"]["on"] and all(after.json()["secrets"].values())
+    after = client.get("/api/parts", headers=STAFF)
+    assert after.json()["langfuse"]["on"] and after.json()["secrets"]["langfuse-secret-key"]
     assert "lf-example" not in after.text
     assert len(after.json()["mcp"]["tools"]) == 16
 
@@ -249,13 +255,14 @@ def test_langfuse_gets_one_priced_trace_and_the_words_only_when_asked(monkeypatc
 def test_the_gateway_asks_for_a_key_wherever_the_model_can_be_reached():
     spec = yaml.safe_load((Path(__file__).parents[1] / "gateway/openapi.yaml").read_text())
     routes = {(path, method): rule for path, methods in spec["paths"].items() for method, rule in methods.items()}
-    served = {(r.path, m.lower()) for r in web.app.routes if hasattr(r, "methods") for m in r.methods - {"HEAD"}}
+    served = {(r.path, m.lower()) for r in web.app.routes if getattr(r, "methods", None) for m in r.methods - {"HEAD"}}
     assert set(routes) == served - {("/health", "get")}
     for (_, method), rule in routes.items():
         assert ("security" in rule and "x-google-quota" in rule) is (method == "post")
     assert spec["x-google-management"]["quota"]["limits"][0]["unit"] == "1/min/{project}"
 
 
-def test_the_page_uses_only_routes_that_the_gateway_lets_through():
+def test_the_page_uses_only_routes_that_exist():
     page = (Path(__file__).parents[1] / "web/index.html").read_text(encoding="utf8")
-    assert set(re.findall(r"'(/api/[a-z-]+)'", page)) == {"/api/ask", "/api/limit-test", "/api/parts"}
+    served = {r.path for r in web.app.routes if getattr(r, "path", "").startswith("/api/")}
+    assert set(re.findall(r"'(/api/[a-z-]+)'", page)) == served

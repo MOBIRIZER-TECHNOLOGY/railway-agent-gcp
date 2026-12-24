@@ -17,7 +17,7 @@ from railway.standin import StandIn
 def talk(assistant, *lines, session=None):
     async def run():
         chat = session or uuid.uuid4().hex
-        return [await assistant.ask(line, chat) for line in lines]
+        return [await assistant.ask(line, chat, staff=True) for line in lines]
     return asyncio.run(run())
 
 

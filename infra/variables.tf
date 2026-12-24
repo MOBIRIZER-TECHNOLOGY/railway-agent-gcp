@@ -74,3 +74,21 @@ variable "armor_template" {
   type        = string
   default     = ""
 }
+
+variable "google_client_id" {
+  description = "The OAuth web client for Google sign-in. It is not a secret."
+  type        = string
+  default     = ""
+}
+
+variable "public_urls" {
+  description = "The https address of each service, such as { staging = \"https://...\" }. It switches on the public MCP server."
+  type        = map(string)
+  default     = {}
+}
+
+variable "staff" {
+  description = "Emails of staff, with spaces between them."
+  type        = string
+  default     = ""
+}

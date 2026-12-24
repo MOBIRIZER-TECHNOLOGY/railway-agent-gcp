@@ -29,7 +29,7 @@ def _words(name: str, args: dict) -> str:
 
 async def check(assistant: Assistant, case: dict, session: str) -> tuple[dict[str, bool], dict]:
     """Return which checks passed, and what was expected beside what happened."""
-    replies = [await assistant.ask(text, session) for text in case["ask"]]
+    replies = [await assistant.ask(text, session, staff=True) for text in case["ask"]]
     steps = [step for reply in replies for step in reply.steps]
     called = [(s["calls"], s["with"]) for s in steps if s["calls"] in OWNER]
     routed = {s["calls"] for s in steps if s["calls"] in agents.SPECIALISTS}

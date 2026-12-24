@@ -28,7 +28,7 @@ async def main() -> None:
             return
         if not chat:
             print("You:", text)
-        reply = await assistant.ask(text, "terminal")
+        reply = await assistant.ask(text, "terminal", staff=True)
         for step in reply.steps:
             print(f"   {step['agent']} calls {step['calls']} {step['with']}")
         print("Assistant:", reply.text, "\n")

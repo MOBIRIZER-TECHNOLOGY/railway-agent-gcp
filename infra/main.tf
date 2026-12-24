@@ -1,11 +1,11 @@
 locals {
   services = toset([
     "aiplatform.googleapis.com", "artifactregistry.googleapis.com", "billingbudgets.googleapis.com",
-    "clouddeploy.googleapis.com", "cloudbuild.googleapis.com", "cloudtrace.googleapis.com",
+    "clouddeploy.googleapis.com", "cloudbuild.googleapis.com", "cloudtrace.googleapis.com", "firestore.googleapis.com",
     "iam.googleapis.com", "iamcredentials.googleapis.com", "logging.googleapis.com",
-    "run.googleapis.com", "sts.googleapis.com", "telemetry.googleapis.com",
+    "run.googleapis.com", "secretmanager.googleapis.com", "sts.googleapis.com", "telemetry.googleapis.com",
   ])
-  app_roles    = toset(["roles/aiplatform.user", "roles/telemetry.tracesWriter", "roles/serviceusage.serviceUsageConsumer"])
+  app_roles    = toset(["roles/aiplatform.user", "roles/datastore.user", "roles/telemetry.tracesWriter", "roles/serviceusage.serviceUsageConsumer"])
   deploy_roles = toset(["roles/clouddeploy.jobRunner", "roles/run.developer"])
   github_roles = toset(["roles/aiplatform.user", "roles/clouddeploy.releaser", "roles/serviceusage.serviceUsageConsumer"])
   owner_roles  = toset(["roles/clouddeploy.approver", "roles/clouddeploy.viewer", "roles/run.invoker"])
@@ -174,10 +174,13 @@ resource "google_clouddeploy_target" "stage" {
     location = "projects/${var.project_id}/locations/${var.region}"
   }
   deploy_parameters = {
-    project         = var.project_id
-    model_location  = var.model_location
-    armor_template  = var.armor_template
-    service_account = google_service_account.app.email
+    project          = var.project_id
+    model_location   = var.model_location
+    armor_template   = var.armor_template
+    google_client_id = var.google_client_id
+    public_url       = lookup(var.public_urls, each.key, "")
+    staff            = var.staff
+    service_account  = google_service_account.app.email
   }
   execution_configs {
     usages           = ["RENDER", "DEPLOY"]

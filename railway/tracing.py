@@ -43,13 +43,14 @@ def shares_text() -> bool:
 
 
 class Useful(SpanProcessor):
-    """Leaves out the MCP library's own handshakes. The agent framework already records each tool call."""
+    """Leaves out the MCP libraries' own spans. The agent framework already records each tool call, and the
+    spans of the public MCP server would carry the Google account number of the person who signed in."""
 
     def __init__(self, inner: SpanProcessor):
         self.inner = inner
 
     def on_end(self, span: ReadableSpan) -> None:
-        if span.instrumentation_scope.name != "mcp-python-sdk":
+        if span.instrumentation_scope.name not in ("mcp-python-sdk", "fastmcp"):
             self.inner.on_end(span)
 
     def shutdown(self) -> None:

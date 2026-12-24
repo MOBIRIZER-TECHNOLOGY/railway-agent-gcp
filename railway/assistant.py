@@ -13,6 +13,7 @@ from .armor import Armor
 from .standin import StandIn
 
 APP = "railway"
+OWNER, STAFF = "ticket_owner", "is_staff"  # set by our code for each question, never by the model
 MAX_MODEL_CALLS = 12  # a stuck agent stops here
 REFUSED = {"refused": "I can't help with that message. Please ask a railway question.",
            "unavailable": "The safety check is not answering, so I stopped here. Please try again."}
@@ -38,7 +39,8 @@ class Assistant:
         self._id = uuid.uuid4().hex  # keeps the tickets of two assistants in one process apart
         chosen = StandIn() if self.model == "stand-in" else self.model
         tree = agents.build(chosen, mcp_server.start(),
-                            lambda context: {mcp_server.CHAT_HEADER: self._chat(context.session.id)}, without)
+                            lambda context: {mcp_server.CHAT_HEADER: context.state[OWNER],
+                                             mcp_server.STAFF_HEADER: "yes" if context.state[STAFF] else "no"}, without)
         self.runner = Runner(app_name=APP, agent=tree, session_service=self.sessions)
 
     def _chat(self, session_id: str) -> str:
@@ -47,22 +49,23 @@ class Assistant:
     def tickets(self, session_id: str) -> dict[str, dict]:
         return mcp_server.tickets(self._chat(session_id))
 
-    async def ask(self, text: str, session_id: str) -> Reply:
+    async def ask(self, text: str, session_id: str, owner: str = "", staff: bool = False) -> Reply:
+        """`owner` is whose tickets these are. Without one, each conversation has its own."""
         refused = guard.refusal(text)
         if refused:  # stops here, before the message is stored, traced or sent anywhere
             return Reply(refused, "blocked", [{"where": "Message rules", "result": "refused"}])
         with tracing.question(text) as record:
-            reply = await self._answer(text, session_id)
+            reply = await self._answer(text, session_id, {OWNER: owner or self._chat(session_id), STAFF: staff})
             record(reply)
         return reply
 
-    async def _answer(self, text: str, session_id: str) -> Reply:
+    async def _answer(self, text: str, session_id: str, who: dict) -> Reply:
         reply = Reply("", checks=[{"where": "Message rules", "result": "passed"}])
         reply.checks.append(await self.armor.check("question", text))
         if reply.checks[-1]["result"] in REFUSED:
             reply.text, reply.status = REFUSED[reply.checks[-1]["result"]], "blocked"
             return reply
-        await self._run_agents(text, session_id, reply)
+        await self._run_agents(text, session_id, who, reply)
         if not reply.text:
             reply.text, reply.status = "No answer came back. Please try again.", "error"
             return reply
@@ -71,12 +74,12 @@ class Assistant:
             reply.text, reply.status = "The answer did not pass the safety check, so I held it back.", "blocked"
         return reply
 
-    async def _run_agents(self, text: str, session_id: str, reply: Reply) -> None:
+    async def _run_agents(self, text: str, session_id: str, who: dict, reply: Reply) -> None:
         if not await self.sessions.get_session(app_name=APP, user_id="demo", session_id=session_id):
             await self.sessions.create_session(app_name=APP, user_id="demo", session_id=session_id)
         message = types.Content(role="user", parts=[types.Part(text=text)])
         async for event in self.runner.run_async(
-            user_id="demo", session_id=session_id, new_message=message,
+            user_id="demo", session_id=session_id, new_message=message, state_delta=who,
             run_config=RunConfig(max_llm_calls=MAX_MODEL_CALLS),
         ):
             for call in event.get_function_calls():

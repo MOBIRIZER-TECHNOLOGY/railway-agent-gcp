@@ -4,6 +4,8 @@ import pytest
 from opentelemetry import trace
 from opentelemetry.sdk.trace import TracerProvider
 
+from railway import mcp_server
+
 
 @pytest.fixture(autouse=True)
 def no_outside_network(monkeypatch):
@@ -26,3 +28,8 @@ def tracer_provider():
     provider = TracerProvider()
     trace.set_tracer_provider(provider)
     return provider
+
+
+@pytest.fixture(autouse=True)
+def fresh_tickets():
+    mcp_server._chats.clear()

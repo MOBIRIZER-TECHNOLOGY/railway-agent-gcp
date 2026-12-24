@@ -18,6 +18,7 @@ from mcp.server.mcpserver import Context
 from . import data
 
 CHAT_HEADER = "x-railway-chat"  # set by our code, so the model cannot choose whose tickets it sees
+STAFF_HEADER = "x-railway-staff"  # set by our code too, after sign-in
 CHANGE_LIVES_SECONDS = 600
 MAX_CHATS = 500
 
@@ -88,7 +89,7 @@ def _prepare(chat: dict, action: str, summary: str, **args: str) -> dict[str, An
     change_id = uuid.uuid4().hex
     now = time.monotonic()
     chat["changes"] = {k: c for k, c in chat["changes"].items() if now - c["at"] < CHANGE_LIVES_SECONDS}
-    chat["changes"][change_id] = {"action": action, "args": args, "at": now}
+    chat["changes"][change_id] = {"action": action, "args": args, "at": now, "summary": summary}
     return {"status": "NEEDS_CONFIRMATION", "message": f"{summary} Type CONFIRM to go ahead.", "change_id": change_id}
 
 
@@ -131,27 +132,53 @@ def check_available_trains(from_city: str, to_city: str, date: str) -> dict[str,
     return {"from": from_city, "to": to_city, "date": date, "trains": trains}
 
 
-@server.tool()
-def confirm_change(change_id: str, ctx: Context) -> dict[str, Any]:
-    """Do one prepared change, once. For the app's own code, never for an AI model."""
-    chat = _of(ctx)
-    change = chat["changes"].pop(change_id, None)
+def waiting(chat: str, staff: bool = False) -> list[dict[str, str]]:
+    """Changes that this person can say yes to. Staff also see the cancellations that others have confirmed."""
+    now, found = time.monotonic(), []
+    for owner, rest in list(_chats.items()):
+        for change_id, change in list(rest["changes"].items()):
+            mine = owner == chat and not change.get("asked")
+            if now - change["at"] < CHANGE_LIVES_SECONDS and (mine or staff and change.get("asked")):
+                found.append({"id": change_id, "summary": change["summary"], "whose": "yours" if mine else "a visitor's"})
+    return found
+
+
+def settle(chat: str, change_id: str, staff: bool = False) -> dict[str, Any]:
+    """Do one prepared change, once. A person says yes to their own. Money goes back only when staff say yes too."""
+    mine = _chat(chat)["changes"]
+    asked = next((c["changes"] for c in list(_chats.values()) if c["changes"].get(change_id, {}).get("asked")), {})
+    changes = mine if change_id in mine else asked if staff else {}
+    change = changes.get(change_id)
     if not change or time.monotonic() - change["at"] >= CHANGE_LIVES_SECONDS:
         return {"status": "NOT_FOUND", "message": "That change is no longer waiting. Please ask for it again."}
-    args, mine = change["args"], chat["tickets"]
+    if change["action"] == "cancel" and not staff:
+        change["asked"] = True
+        return {"status": "NEEDS_STAFF", "message": "Only staff can approve a cancellation, because it pays money back. "
+                                                    "Yours now waits for them for up to 10 minutes."}
+    del changes[change_id]
+    owner = next(c for c in list(_chats.values()) if c["changes"] is changes)
+    args, tickets_ = change["args"], owner["tickets"]
     if change["action"] == "book":
-        ticket_id = f"T{1001 + len(mine)}"
-        mine[ticket_id] = {"from": args["from_city"], "to": args["to_city"], "date": args["date"], "status": "BOOKED"}
+        ticket_id = f"T{1001 + len(tickets_)}"
+        tickets_[ticket_id] = {"from": args["from_city"], "to": args["to_city"], "date": args["date"], "status": "BOOKED"}
         done = f"Booked. Demo ticket {ticket_id}, {args['from_city']} to {args['to_city']} on {args['date']}."
-    elif not _active(chat, args["ticket_id"]):
+    elif not _active(owner, args["ticket_id"]):
         return _not_found("active ticket", args["ticket_id"])
     elif change["action"] == "cancel":
-        mine[args["ticket_id"]]["status"] = "CANCELLED"
+        tickets_[args["ticket_id"]]["status"] = "CANCELLED"
         done = f"Cancelled demo ticket {args['ticket_id']}."
     else:
-        mine[args["ticket_id"]]["date"] = args["new_date"]
+        tickets_[args["ticket_id"]]["date"] = args["new_date"]
         done = f"Moved demo ticket {args['ticket_id']} to {args['new_date']}."
     return {"status": "DONE", "message": done}
+
+
+@server.tool()
+def confirm_change(change_id: str, ctx: Context) -> dict[str, Any]:
+    """Do one prepared change. For the app's own code, never for an AI model."""
+    headers = ctx.headers or {}
+    _of(ctx)  # refuses a call that names no conversation
+    return settle(headers[CHAT_HEADER], change_id, headers.get(STAFF_HEADER) == "yes")
 
 
 # Train status tools
