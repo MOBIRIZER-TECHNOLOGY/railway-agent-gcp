@@ -4,7 +4,7 @@ A change that reaches the `main` branch goes live without anyone typing a comman
 
 ## What happens after a change
 
-1. **Checks:** the tests, the 33 questions, the container and the setup files. A red check stops everything here.
+1. **Checks:** the tests, the 33 questions, the scans, the container and the setup files. A red check stops everything here.
 2. **Build:** GitHub packs the app into a container and tries it.
 3. **Start beside the old one:** the new version runs on Cloud Run, with no visitors yet. Only the code changes. Settings, secrets and access stay as they are.
 4. **Try it:** the pipeline opens the page, and makes sure that questions, the staff part and the MCP server still ask for a sign-in.
@@ -12,6 +12,28 @@ A change that reaches the `main` branch goes live without anyone typing a comman
 6. **Look again:** the pipeline checks the live address and the version's name.
 
 You can watch it under **Actions > Deploy** on GitHub.
+
+## What is checked, and with what
+
+Every tool here is free for this repository.
+
+| Check | Tool | What stops the pipeline |
+| --- | --- | --- |
+| The app does what it should | pytest | Any failed test |
+| The agents choose well | Our 33 questions | A score under the pass mark |
+| Mistakes and unsafe habits in the code | Ruff and Bandit | Any finding from Ruff, or a medium one from Bandit |
+| Deeper flaws, such as data that reaches a dangerous place | CodeQL, from GitHub | Any finding. On its first run it found a slow search pattern in `railway/guard.py`, which is fixed |
+| Packages with known holes | pip-audit | Any known hole |
+| The container image: system and Python packages | Grype | A high or critical hole that already has a fix |
+| Keys in the code, or in any older version of it | Gitleaks | Any key |
+| The container starts and answers on a read-only disk | Our own script | Any wrong answer |
+| The Google Cloud files | Terraform | A wrong format, or a failed test |
+
+**How to say it to a client:** "Nothing reaches users before nine checks agree. If one of them is unhappy, the version that works stays up."
+
+**Why not Trivy?** It is the best known image scanner, but attackers got into it in March 2026 and used it to steal keys from pipelines ([the maker's report](https://github.com/aquasecurity/trivy/security/advisories/GHSA-69fq-xp46-6x23)). So this pipeline uses Grype. It also fixes the exact version of every tool, and runs the scanner before it signs in to Google, so a scanner never sees a pass.
+
+**When the image scan turns red** and you changed nothing, someone has found a new hole. Get the newer base image with `docker pull python:3.12-slim`, copy its number into the `Dockerfile`, and commit.
 
 **What it doesn't test:** the 33 questions run on the stand-in model here, because each run on Gemini costs a little. After you change an agent's instructions, run them on Gemini yourself, as step 5 of [go live](go-live.md) shows. Conversations and tickets live in memory, so each new version starts with empty ones.
 

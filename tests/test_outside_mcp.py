@@ -61,7 +61,7 @@ def sign_in(client, url=URL) -> str:
         "response_type": "code", "client_id": client_id, "redirect_uri": BACK, "state": "s", "resource": f"{url}/mcp",
         "code_challenge": challenge, "code_challenge_method": "S256"}, follow_redirects=False)
     asked = client.get(start.headers["location"], follow_redirects=False)
-    assert asked.status_code == 200 and "client.example.com" in asked.text  # the person sees who is asking
+    assert asked.status_code == 200 and urlparse(BACK).hostname in asked.text  # the person sees who is asking
     form = dict(re.findall(r'name="(\w+)" value="([^"]*)"', asked.text)) | {"action": "approve"}
     to_google = client.post(start.headers["location"], data=form, follow_redirects=False).headers["location"]
     sent = parse_qs(urlparse(to_google).query)

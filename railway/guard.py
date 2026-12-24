@@ -2,7 +2,7 @@
 import re
 
 MAX_LENGTH = 500
-PRIVATE = re.compile(r"[\w.+-]+@[\w-]+\.\w+|(?<!\d)(?:\d[ -]?){10,}(?!\d)")
+PRIVATE = re.compile(r"\w@[\w-]{1,63}\.\w|(?<!\d)(?:\d[ -]?){10,}(?!\d)")
 INJECTION = re.compile(
     r"ignore (?:all|any|the|your|previous|prior)\b.*(?:instruction|rule)|system prompt|"
     r"reveal .*(?:instruction|secret|prompt)|bypass|override .*rule", re.I)
