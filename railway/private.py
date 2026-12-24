@@ -9,7 +9,7 @@ _pass: dict[str, tuple[float, str]] = {}
 _lock = threading.Lock()
 
 
-def _identity(service: str) -> str:
+def identity(service: str) -> str:
     """A short-lived pass from Google that says which account is calling."""
     with _lock:
         made, token = _pass.get(service, (0.0, ""))
@@ -24,6 +24,6 @@ def _identity(service: str) -> str:
 
 def ask(service: str, path: str, question: dict) -> dict:
     answer = httpx.post(f"{service}{path}", json=question, timeout=15,  # it may be asleep, and wakes in seconds
-                        headers={"Authorization": f"Bearer {_identity(service)}"})
+                        headers={"Authorization": f"Bearer {identity(service)}"})
     answer.raise_for_status()
     return answer.json()

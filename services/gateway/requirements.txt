@@ -1,0 +1,118 @@
+annotated-doc==0.0.7
+    # via
+    #   -c ../../requirements.txt
+    #   fastapi
+annotated-types==0.8.0
+    # via
+    #   -c ../../requirements.txt
+    #   pydantic
+anyio==4.16.0
+    # via
+    #   -c ../../requirements.txt
+    #   fastapi
+    #   httpx
+    #   starlette
+certifi==2026.11.20
+    # via
+    #   -c ../../requirements.txt
+    #   httpcore
+    #   httpx
+    #   requests
+cffi==2.1.1 ; platform_python_implementation != 'PyPy'
+    # via
+    #   -c ../../requirements.txt
+    #   cryptography
+charset-normalizer==3.5.3
+    # via
+    #   -c ../../requirements.txt
+    #   requests
+click==8.5.1
+    # via
+    #   -c ../../requirements.txt
+    #   uvicorn
+cryptography==51.0.1
+    # via
+    #   -c ../../requirements.txt
+    #   google-auth
+fastapi==0.168.4
+    # via
+    #   -c ../../requirements.txt
+    #   -r requirements.in
+google-auth==2.63.7
+    # via
+    #   -c ../../requirements.txt
+    #   -r requirements.in
+h11==0.16.0
+    # via
+    #   -c ../../requirements.txt
+    #   httpcore
+    #   uvicorn
+httpcore==1.0.9
+    # via
+    #   -c ../../requirements.txt
+    #   httpx
+httpx==0.29.0
+    # via
+    #   -c ../../requirements.txt
+    #   -r requirements.in
+idna==3.22
+    # via
+    #   -c ../../requirements.txt
+    #   anyio
+    #   httpx
+    #   requests
+opentelemetry-api==1.45.2
+    # via
+    #   -c ../../requirements.txt
+    #   fastapi
+pyasn1==0.6.5
+    # via
+    #   -c ../../requirements.txt
+    #   pyasn1-modules
+pyasn1-modules==0.4.2
+    # via
+    #   -c ../../requirements.txt
+    #   google-auth
+pycparser==3.12 ; implementation_name != 'PyPy' and platform_python_implementation != 'PyPy'
+    # via
+    #   -c ../../requirements.txt
+    #   cffi
+pydantic==2.14.4
+    # via
+    #   -c ../../requirements.txt
+    #   fastapi
+pydantic-core==2.50.5
+    # via
+    #   -c ../../requirements.txt
+    #   pydantic
+requests==2.34.2
+    # via
+    #   -c ../../requirements.txt
+    #   google-auth
+starlette==1.11.2
+    # via
+    #   -c ../../requirements.txt
+    #   fastapi
+typing-extensions==4.16.0
+    # via
+    #   -c ../../requirements.txt
+    #   anyio
+    #   fastapi
+    #   opentelemetry-api
+    #   pydantic
+    #   pydantic-core
+    #   starlette
+    #   typing-inspection
+typing-inspection==0.4.5
+    # via
+    #   -c ../../requirements.txt
+    #   fastapi
+    #   pydantic
+urllib3==2.8.1
+    # via
+    #   -c ../../requirements.txt
+    #   requests
+uvicorn==0.58.0
+    # via
+    #   -c ../../requirements.txt
+    #   -r requirements.in

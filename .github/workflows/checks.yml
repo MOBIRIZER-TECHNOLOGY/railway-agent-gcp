@@ -62,7 +62,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        model: [fare, router]
+        model: [fare, router, gateway]
     env:
       MODEL: ${{ matrix.model }}
     steps:

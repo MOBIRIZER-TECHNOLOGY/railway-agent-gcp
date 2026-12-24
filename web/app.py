@@ -13,7 +13,7 @@ from fastapi import Cookie, Depends, FastAPI, Header, HTTPException, Request
 from fastapi.responses import FileResponse, JSONResponse
 from pydantic import BaseModel, Field
 
-from railway import agents, fares, mcp_server, router, secrets, store, tracing
+from railway import agents, fares, gateway, mcp_server, router, secrets, store, tracing
 from railway.assistant import Assistant
 
 from . import people, public_mcp
@@ -140,6 +140,7 @@ async def parts(_: Person = Depends(staff)) -> dict:
         "mcp": {"tools": sorted(listed & offered), "kept_from_the_model": sorted(listed - offered)},
         "data": store.name(),
         "fare_model": "private service" if fares.url() else "inside the app" if fares.ready() else "off",
+        "gateway": bool(gateway.url()),
         "router": {"bert": bool(router.url()), "first": router.first_choice()},
         "outside_mcp": bool(outside),
         "armor": bool(assistant.armor.template),

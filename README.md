@@ -16,6 +16,7 @@ It runs in two ways:
 - [Automatic deploy](docs/automatic-deploy.md): how each change goes live by itself, and who can do it.
 - [Railway data](docs/railway-data.md): the made-up database, and how a real system would take its place.
 - [Our own models](docs/machine-learning.md): training, MLflow, the registry, and how a version goes live.
+- [LLM gateway](docs/llm-gateway.md): one door in front of Gemini, with a budget, a log and a switch of models.
 - [Dashboard](docs/dashboard.md): an OpenTelemetry collector and Grafana on your PC.
 - [Terraform and Kubernetes](docs/terraform-and-kubernetes.md): the same setup from files.
 - [Plan](docs/google-cloud-plan.md): what replaces what, running cost and choices.
@@ -60,7 +61,7 @@ Python 3.12, from this folder:
 | --- | --- |
 | `railway/` | The agents, the MCP server with the tools, the made-up data and where it is read from, safety checks, stand-in model and tracing |
 | `web/` | The test page, its API, Google sign-in, the limits and the public MCP server |
-| `services/` | Our own models, each a small private service. The fare model and the BERT router |
+| `services/` | Small private services beside the app. The fare model, the BERT router and the LLM gateway |
 | `training/` | How the models are trained, tested, and registered in MLflow. It runs on a PC only |
 | `observability/` | A Grafana dashboard with an OpenTelemetry collector, for your own PC |
 | `gateway/` | What API Gateway lets through, with API keys and its own limit |
@@ -113,6 +114,7 @@ A part is off until its setting exists. The sign-in, scrambling, daily counts an
 | Fare agent | `RAILWAY_FARE_URL`, the address of the [fare model](docs/machine-learning.md) |
 | BERT router | `RAILWAY_ROUTER_URL`, the address of the [router](docs/machine-learning.md#the-bert-router). `RAILWAY_ROUTER=bert` makes it the first choice |
 | Daily counts | A Firestore database in the project |
+| [LLM gateway](docs/llm-gateway.md) | `RAILWAY_GATEWAY_URL`, its address |
 | Gemini | `RAILWAY_MODEL=gemini-3.5-flash-lite` |
 | Public MCP server | `RAILWAY_URL` with the app's own https address, and secret `google-oauth-client-secret` |
 | Staff | `RAILWAY_STAFF`, a list of emails with spaces between them |

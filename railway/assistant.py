@@ -8,7 +8,7 @@ from google.adk.runners import Runner
 from google.adk.sessions import InMemorySessionService
 from google.genai import types
 
-from . import agents, guard, mcp_server, router, tracing
+from . import agents, gateway, guard, mcp_server, router, tracing
 from .armor import Armor
 from .standin import StandIn
 
@@ -40,6 +40,8 @@ class Assistant:
         self.sessions = InMemorySessionService()
         self._id = uuid.uuid4().hex  # keeps the tickets of two assistants in one process apart
         chosen = StandIn() if self.model == "stand-in" else self.model
+        if isinstance(chosen, str):
+            chosen = gateway.model(chosen)
         tree = agents.build(chosen, mcp_server.start(),
                             lambda context: {mcp_server.CHAT_HEADER: context.state[OWNER],
                                              mcp_server.STAFF_HEADER: "yes" if context.state[STAFF] else "no"}, without)

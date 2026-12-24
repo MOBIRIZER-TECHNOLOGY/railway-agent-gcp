@@ -184,6 +184,7 @@ async function openStaffPart() {
     ['Model Armor', p.armor ? 'On, for each question and each answer.' : 'Off.'],
     ['Railway data', `Made up, read from ${p.data === 'firestore' ? 'a Firestore database' : 'memory'}.`],
     ['Fare model', `${{'private service': 'On, in a private service of its own', 'inside the app': 'On, inside the app', off: 'Off'}[p.fare_model]}.`],
+    ['LLM gateway', p.gateway ? 'On. Every call to Gemini goes through it, with a daily budget.' : 'Off. The app calls Gemini directly.'],
     ['Who picks the agent', p.router.bert ? `The page has a switch between Gemini and our own BERT model. First choice: ${p.router.first}.` : 'Gemini. The BERT model is not connected.'],
     ['MCP server inside', `On, with ${p.mcp.tools.length} tools for the agents. Kept from the AI: ${p.mcp.kept_from_the_model.join(', ')}.`],
     ['MCP server for others', p.outside_mcp ? 'On, after Google sign-in.' : 'Off, because a key or setting is missing.'],
