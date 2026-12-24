@@ -7,7 +7,14 @@ It runs in two ways:
 - **Stand-in:** simple rules take the place of the AI model. It is free and needs no Google account. It tests everything around the model, not how well a real model understands people.
 - **Gemini:** the same agents on Gemini 3.5 Flash-Lite. It needs a Google Cloud project with billing.
 
-Documents: [go live](docs/go-live.md).
+**Documents**
+
+- [Setup guide](docs/setup-guide.md): each step so far, from an empty Google account to the first real answer.
+- [Go live](docs/go-live.md): the commands for the public version, the live checks and the costs.
+- [How it works](docs/how-it-works.md): where sign-in, limits, keys, security and MCP sit, with a picture.
+- [Change it from VS Code](docs/change-from-vs-code.md): one small change, from your PC to the released app.
+- [Terraform and Kubernetes](docs/terraform-and-kubernetes.md): the same setup from files.
+- [Plan](docs/google-cloud-plan.md): what replaces what, running cost and choices.
 
 ## Open everything from here
 
