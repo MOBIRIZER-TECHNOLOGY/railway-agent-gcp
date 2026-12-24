@@ -1,0 +1,3 @@
+# Only for training on your own PC. The app and the pipeline never install these.
+scikit-learn
+mlflow

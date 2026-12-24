@@ -4,7 +4,7 @@ A change that reaches the `main` branch goes live without anyone typing a comman
 
 ## What happens after a change
 
-1. **Checks:** the tests, the 33 questions, the scans, the container and the setup files. A red check stops everything here.
+1. **Checks:** the tests, the 37 questions, the scans, the container and the setup files. A red check stops everything here.
 2. **Build:** GitHub packs the app into a container and tries it.
 3. **Start beside the old one:** the new version runs on Cloud Run, with no visitors yet. Only the code changes. Settings, secrets and access stay as they are.
 4. **Try it:** the pipeline opens the page, and makes sure that questions, the staff part and the MCP server still ask for a sign-in.
@@ -20,7 +20,7 @@ Every tool here is free for this repository.
 | Check | Tool | What stops the pipeline |
 | --- | --- | --- |
 | The app does what it should | pytest | Any failed test |
-| The agents choose well | Our 33 questions | A score under the pass mark |
+| The agents choose well | Our 37 questions | A score under the pass mark |
 | Mistakes and unsafe habits in the code | Ruff and Bandit | Any finding from Ruff, or a medium one from Bandit |
 | Deeper flaws, such as data that reaches a dangerous place | CodeQL, from GitHub | Any finding. On its first run it found a slow search pattern in `railway/guard.py`, which is fixed |
 | Packages with known holes | pip-audit | Any known hole |
@@ -35,7 +35,7 @@ Every tool here is free for this repository.
 
 **When the image scan turns red** and you changed nothing, someone has found a new hole. Get the newer base image with `docker pull python:3.12-slim`, copy its number into the `Dockerfile`, and commit.
 
-**What it doesn't test:** the 33 questions run on the stand-in model here, because each run on Gemini costs a little. After you change an agent's instructions, run them on Gemini yourself, as step 5 of [go live](go-live.md) shows. Conversations and tickets live in memory, so each new version starts with empty ones.
+**What it doesn't test:** the 37 questions run on the stand-in model here, because each run on Gemini costs a little. After you change an agent's instructions, run them on Gemini yourself, as step 5 of [go live](go-live.md) shows. Conversations and tickets live in memory, so each new version starts with empty ones.
 
 ## Who can put a version live
 

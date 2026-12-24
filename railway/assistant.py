@@ -69,6 +69,8 @@ class Assistant:
         if not reply.text:
             reply.text, reply.status = "No answer came back. Please try again.", "error"
             return reply
+        if any(step["calls"] == "estimate_fare" for step in reply.steps) and "estimate" not in reply.text.lower():
+            reply.text += f" {mcp_server.ESTIMATE}"  # the model may forget it, so our code doesn't
         reply.checks.append(await self.armor.check("answer", reply.text))
         if reply.checks[-1]["result"] in REFUSED:
             reply.text, reply.status = "The answer did not pass the safety check, so I held it back.", "blocked"

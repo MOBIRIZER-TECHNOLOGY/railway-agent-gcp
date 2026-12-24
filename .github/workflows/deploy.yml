@@ -14,10 +14,53 @@ concurrency:
 jobs:
   checks:
     uses: ./.github/workflows/checks.yml
+  models:
+    # GCP_MODELS lists the model services that exist, such as ["fare"]. Without it, this part is skipped.
+    name: Put the ${{ matrix.model }} model live
+    needs: checks
+    if: github.ref == 'refs/heads/main' && vars.GCP_LIVE_PROVIDER != '' && vars.GCP_MODELS != ''
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    strategy:
+      matrix:
+        model: ${{ fromJSON(vars.GCP_MODELS || '["none"]') }}
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      MODEL: ${{ matrix.model }}
+      PROJECT: ${{ vars.GCP_PROJECT }}
+      REGION: ${{ vars.GCP_REGION }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Build the container, try it and scan it here
+        run: |
+          image="$REGION-docker.pkg.dev/$PROJECT/railway-live/$MODEL:$GITHUB_SHA"
+          docker build -t "$image" -f "services/$MODEL/Dockerfile" .
+          bash scripts/check_model.sh "$MODEL" "$image"
+          bash scripts/scan_image.sh "$image"
+          echo "IMAGE=$image" >> "$GITHUB_ENV"
+      - uses: google-github-actions/auth@7c6bc770dae815cd3e89ee6cdf493a5fab2cc093 # v3.0.0
+        with:
+          project_id: ${{ vars.GCP_PROJECT }}
+          workload_identity_provider: ${{ vars.GCP_LIVE_PROVIDER }}
+          service_account: ${{ vars.GCP_LIVE_ACCOUNT }}
+      - uses: google-github-actions/setup-gcloud@aa5489c8933f4cc7a4f7d45035b3b1440c9c10db # v3.0.1
+      - name: Put it live, still private
+        run: |
+          gcloud auth configure-docker "$REGION-docker.pkg.dev" --quiet
+          docker push --quiet "$IMAGE"
+          exact=$(docker inspect --format '{{index .RepoDigests 0}}' "$IMAGE")
+          # Cloud Run moves over only when the new version has started. Settings and access stay as they are.
+          gcloud run services update "railway-$MODEL" --project="$PROJECT" --region="$REGION" --image="$exact" --quiet
   live:
     name: Put it live
-    needs: checks
-    if: github.ref == 'refs/heads/main' && vars.GCP_LIVE_PROVIDER != ''
+    needs: [checks, models]
+    if: >-
+      !cancelled() && needs.checks.result == 'success' && needs.models.result != 'failure'
+      && github.ref == 'refs/heads/main' && vars.GCP_LIVE_PROVIDER != ''
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     permissions:

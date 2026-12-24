@@ -12,7 +12,7 @@ from fastapi import Cookie, Depends, FastAPI, Header, HTTPException, Request
 from fastapi.responses import FileResponse, JSONResponse
 from pydantic import BaseModel, Field
 
-from railway import agents, mcp_server, secrets, store, tracing
+from railway import agents, fares, mcp_server, secrets, store, tracing
 from railway.assistant import Assistant
 
 from . import people, public_mcp
@@ -131,11 +131,12 @@ def me(who: Person = Depends(person)) -> dict:
 @app.get("/api/parts")
 async def parts(_: Person = Depends(staff)) -> dict:
     """What is switched on, for staff. It never returns a key or a part of one."""
-    offered = {name for _, names in agents.SPECIALISTS.values() for name in names}
+    offered = {name for _, names in agents.team().values() for name in names}
     listed = {tool.name for tool in await mcp_server.server.list_tools()}
     return {
         "mcp": {"tools": sorted(listed & offered), "kept_from_the_model": sorted(listed - offered)},
         "data": store.name(),
+        "fare_model": "private service" if fares.url() else "inside the app" if fares.ready() else "off",
         "outside_mcp": bool(outside),
         "armor": bool(assistant.armor.template),
         "limits": [words for *_, words in minute.rules] + daily.rules,

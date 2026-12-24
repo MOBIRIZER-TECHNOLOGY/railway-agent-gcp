@@ -2,4 +2,5 @@
 !requirements.txt
 !railway/
 !web/
+!services/
 **/__pycache__

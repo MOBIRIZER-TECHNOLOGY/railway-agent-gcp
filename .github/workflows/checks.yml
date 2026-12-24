@@ -40,8 +40,9 @@ jobs:
         run: test -f reports/summary.md && cat reports/summary.md >> "$GITHUB_STEP_SUMMARY"
       - name: Look for unsafe code and for packages with known holes
         run: |
-          python -m bandit -q -r railway web -ll
+          python -m bandit -q -r railway web services -ll
           python -m pip_audit -r requirements.txt
+          for list in services/*/requirements.txt; do python -m pip_audit -r "$list"; done
   container:
     name: Container starts and answers
     runs-on: ubuntu-24.04
@@ -54,6 +55,24 @@ jobs:
       - run: bash scripts/check_container.sh railway-demo
       - name: Scan the image
         run: bash scripts/scan_image.sh railway-demo
+  models:
+    name: Model container answers
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        model: [fare]
+    env:
+      MODEL: ${{ matrix.model }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - run: docker build -t "railway-$MODEL" -f "services/$MODEL/Dockerfile" .
+      - run: bash scripts/check_model.sh "$MODEL" "railway-$MODEL"
+      - name: Scan the image
+        run: bash scripts/scan_image.sh "railway-$MODEL"
   code-analysis:
     name: Static code analysis
     runs-on: ubuntu-24.04

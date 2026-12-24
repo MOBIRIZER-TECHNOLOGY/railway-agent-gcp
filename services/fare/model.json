@@ -1,0 +1,32 @@
+{
+  "version": "railway-fare v1",
+  "kind": "linear regression",
+  "trained_on": 480,
+  "weights": {
+    "sleeper: fixed": 57.3656,
+    "sleeper: each km": 0.4496,
+    "sleeper: each km, last two days": 0.1307,
+    "3A: fixed": 185.9332,
+    "3A: each km": 1.1853,
+    "3A: each km, last two days": 0.3091,
+    "2A: fixed": 278.7146,
+    "2A: each km": 1.7347,
+    "2A: each km, last two days": 0.5837,
+    "1A: fixed": 435.6405,
+    "1A: each km": 2.9058,
+    "1A: each km, last two days": 0.9638
+  },
+  "usual_fare": {
+    "sleeper": 590,
+    "3A": 1497,
+    "2A": 2208,
+    "1A": 3698
+  },
+  "test": {
+    "fares": 120,
+    "average_error_rupees": 79,
+    "average_error_percent": 3.8,
+    "r2": 0.992,
+    "simple_guess_error_rupees": 639
+  }
+}

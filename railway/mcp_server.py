@@ -1,4 +1,4 @@
-"""The railway system, offered to the agents as an MCP server with 16 tools and one confirm tool.
+"""The railway system, offered to the agents as an MCP server with 17 tools and one confirm tool.
 
 It listens inside the app's own container only. It keeps the tickets, so the agents can read and
 prepare things but cannot change one: `confirm_change` is called by our code after the user types
@@ -8,19 +8,22 @@ import threading
 import time
 import uuid
 from collections import OrderedDict
+from datetime import UTC, datetime, timedelta
 from functools import cache
-from typing import Any
+from typing import Any, Literal
 
 import uvicorn
 from mcp.server import MCPServer
 from mcp.server.mcpserver import Context
 
-from . import dummy, store
+from . import dummy, fares, store
 
 CHAT_HEADER = "x-railway-chat"  # set by our code, so the model cannot choose whose tickets it sees
 STAFF_HEADER = "x-railway-staff"  # set by our code too, after sign-in
 CHANGE_LIVES_SECONDS = 600
 MAX_CHATS = 500
+ESTIMATE = "This is an estimate from made-up data, not a real fare."
+INDIA = timedelta(hours=5, minutes=30)
 
 server = MCPServer("railway", instructions="Made-up railway data for a demo.", log_level="WARNING")
 _chats: OrderedDict[str, dict] = OrderedDict()
@@ -134,6 +137,30 @@ def check_available_trains(from_city: str, to_city: str, date: str) -> dict[str,
     if not route:
         return _not_found("train for", f"{from_city} to {to_city}")
     return {"from": from_city, "to": to_city, "date": date, "trains": route["trains"]}
+
+
+# Fare tool
+@server.tool()
+def estimate_fare(from_city: str, to_city: str, travel_class: Literal["sleeper", "3A", "2A", "1A"],
+                  date: str = "") -> dict[str, Any]:
+    """Estimate the fare between two cities in one class, on a date (YYYY-MM-DD) if there is one.
+
+    3A is AC 3 tier, 2A is AC 2 tier and 1A is AC first class. It is an estimate from made-up data, so say that too.
+    """
+    route = _route(from_city, to_city)
+    if not route:
+        return _not_found("train for", f"{from_city} to {to_city}")
+    days = 30  # with no date, the usual fare
+    if date:
+        try:
+            days = (datetime.strptime(date, "%Y-%m-%d").date() - (datetime.now(UTC) + INDIA).date()).days
+        except ValueError:
+            return {"status": "WRONG_DATE", "message": "Please give the date as year-month-day, such as 2027-01-25."}
+    if not 0 <= days <= 365:
+        return {"status": "WRONG_DATE", "message": "I can only estimate a fare for a day in the next year."}
+    fare = fares.estimate(route["km"], travel_class, days)
+    return {"from": from_city, "to": to_city, "class": travel_class, "km": route["km"], "estimated_fare_rupees": fare,
+            "message": f"{from_city} to {to_city} in {travel_class} would cost about ₹{fare}. {ESTIMATE}"}
 
 
 def waiting(chat: str, staff: bool = False) -> list[dict[str, str]]:

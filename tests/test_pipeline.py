@@ -11,7 +11,9 @@ def test_only_main_goes_live_and_only_after_the_checks():
     deploy = WORKFLOWS["deploy"]
     assert deploy[True] == {"push": {"branches": ["main"]}, "workflow_dispatch": None}  # YAML reads "on" as true
     live = deploy["jobs"]["live"]
-    assert live["needs"] == "checks" and "github.ref == 'refs/heads/main'" in live["if"]
+    assert "checks" in live["needs"] and "needs.checks.result == 'success'" in live["if"]
+    for job in ("models", "live"):
+        assert "github.ref == 'refs/heads/main'" in deploy["jobs"][job]["if"], job
     steps = [step.get("name") for step in live["steps"]]
     assert steps.index("Check the new version before anyone sees it") < steps.index("Send everyone to the new version")
 

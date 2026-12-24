@@ -43,7 +43,7 @@ We add one more example question to the page.
 5. Add `'When does train 12301 reach New Delhi?', ` just after the `[`.
 6. Save the file.
 7. Run the app as above, and press your new button. The answer should say 10:30.
-8. Stop the app, then run the tests and the 33 questions:
+8. Stop the app, then run the tests and the 37 questions:
 
 ```powershell
 .venv\Scripts\python -m pytest -q
@@ -55,17 +55,17 @@ We add one more example question to the page.
 11. Type a message, such as `Add an arrival example`, and click **Commit**.
 12. Click **Publish Branch**.
 13. On GitHub, click **Compare & pull request**, then **Create pull request**.
-14. Wait for the three checks on that page: the tests, the container and the setup files.
+14. Wait for the checks on that page: the tests, the container and the setup files.
 15. If one is red, open it, fix the cause on your PC, and commit again. The checks start again by themselves.
-16. When all three are green, click **Merge pull request**.
+16. When all of them are green, click **Merge pull request**.
 
 ## The change goes live by itself
 
 After the merge, open **Actions > Deploy** on GitHub and watch. The pipeline repeats the checks, starts the new version beside the old one, tries it, and then sends everyone there. If something fails, the old version stays live. [Automatic deploy](automatic-deploy.md) explains each step, and how to go back.
 
-After a change to an agent's instructions, run the 33 questions on Gemini too, because the pipeline uses the free stand-in.
+After a change to an agent's instructions, run the 37 questions on Gemini too, because the pipeline uses the free stand-in.
 
-**For production, later:** Terraform makes a second pipeline that asks Gemini all 33 questions, then waits for a person to approve the release in Cloud Deploy.
+**For production, later:** Terraform makes a second pipeline that asks Gemini all 37 questions, then waits for a person to approve the release in Cloud Deploy.
 
 ## Where to change what
 

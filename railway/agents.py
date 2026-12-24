@@ -1,4 +1,4 @@
-"""The supervisor and its four specialists, built with Google's Agent Development Kit."""
+"""The supervisor and its specialists, built with Google's Agent Development Kit."""
 from typing import Any
 
 from google.adk.agents import LlmAgent
@@ -6,6 +6,8 @@ from google.adk.agents.callback_context import CallbackContext
 from google.adk.tools import BaseTool, ToolContext
 from google.adk.tools.mcp_tool import McpToolset, StreamableHTTPConnectionParams
 from google.genai import types
+
+from . import fares
 
 PENDING = "pending_change"  # the ID of the one change that waits for the user's yes
 
@@ -29,7 +31,14 @@ SPECIALISTS = {
     "food_agent": ("Food, catering and hygiene complaints, and the status of a complaint.",
                    ["register_food_complaint", "register_catering_complaint",
                     "register_hygiene_complaint", "track_complaint_status"]),
+    "fare_agent": ("What a ticket between two cities would cost, as an estimate.", ["estimate_fare"]),
 }
+
+
+def team() -> dict[str, tuple[str, list[str]]]:
+    """The specialists that can work here. Without its model, the fare agent stays at home."""
+    return {name: job for name, job in SPECIALISTS.items() if name != "fare_agent" or fares.ready()}
+
 
 SUPERVISOR = (
     "You are the supervisor of a railway assistant that uses made-up data. "
@@ -41,6 +50,8 @@ SUPERVISOR = (
     "If the message is a greeting or is not about railways, call no specialist and say in one "
     "sentence what you can help with."
 )
+
+KEEP_ESTIMATE = " If a reply says that a fare is an estimate from made-up data, keep that sentence too."
 
 YES = {"confirm", "yes", "haan", "हाँ", "हां"}
 NO = {"no", "nahi", "नहीं", "stop"}
@@ -100,9 +111,10 @@ def build(model, mcp_url: str, headers, without: frozenset[str] = frozenset()) -
             generate_content_config=settings, after_tool_callback=plain_result,
             disallow_transfer_to_parent=True, disallow_transfer_to_peers=True,
         )
-        for name, (handles, names) in SPECIALISTS.items() if name not in without
+        for name, (handles, names) in team().items() if name not in without
     ]
     return LlmAgent(
-        name="railway_supervisor", model=model, instruction=SUPERVISOR, sub_agents=specialists,
+        name="railway_supervisor", model=model, sub_agents=specialists,
+        instruction=SUPERVISOR + (KEEP_ESTIMATE if any(s.name == "fare_agent" for s in specialists) else ""),
         before_agent_callback=settle_pending, generate_content_config=settings,
     )

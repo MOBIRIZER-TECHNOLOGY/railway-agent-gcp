@@ -6,3 +6,6 @@ reports/
 *.tfstate*
 *.tfplan
 terraform.tfvars
+mlflow.db
+mlruns/
+mlartifacts/

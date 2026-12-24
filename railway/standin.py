@@ -12,11 +12,12 @@ from google.genai import types
 
 from . import dummy
 
-HELP = "I can help with PNR status, tickets, train running status and food complaints."
+HELP = "I can help with PNR status, tickets, train running status, fares and food complaints."
 CITIES = rf"\b({'|'.join(city.lower() for city in dummy.CITIES)}|goa)\b"
 HINDI = {"पटना": "patna", "दिल्ली": "delhi", "मुंबई": "mumbai", "ट्रेन": "train", "कहाँ": "where",
          "कहां": "where", "टिकट": "ticket", "रद्द": "cancel", "बुक": "book", "से": "to", "और": "and",
-         "खाना": "food", "शिकायत": "complaint", "सीट": "seat", "लेट": "late", "पीएनआर": "pnr"}
+         "खाना": "food", "शिकायत": "complaint", "सीट": "seat", "लेट": "late", "किराया": "fare", "स्लीपर": "sleeper",
+         "पीएनआर": "pnr"}
 
 
 def _plain(text: str) -> str:
@@ -35,6 +36,8 @@ def _agent_for(text: str) -> str | None:
         return "food_agent"
     if re.search(r"\bpnr\b|waitlist|waiting list|coach|\bseat\b", text):
         return "pnr_agent"
+    if re.search(r"\bfare|\bcost|\bprice|how much", text):
+        return "fare_agent"
     if re.search(r"\bbook|cancel|ticket|trains (?:from|between)|reschedule", text):
         return "ticket_agent"
     if re.search(r"\btrain\b|\blate\b|delay|arriv|running|\b1\d{4}\b", text):
@@ -83,6 +86,10 @@ def _calls_for(text: str, offered: set[str]) -> list[tuple[str, dict]]:
             wanted.append(("get_train_delay", {"train_number": train}))
         if not wanted:
             wanted.append(("get_running_status", {"train_number": train}))
+    elif "estimate_fare" in offered and route:
+        kind = ("sleeper" if "sleeper" in plain else "1A" if re.search(r"\b1a\b|first", plain) else
+                "2A" if re.search(r"\b2a\b|2 tier", plain) else "3A")
+        wanted.append(("estimate_fare", {**route, "travel_class": kind, **({"date": date} if date else {})}))
     elif "track_complaint_status" in offered:
         complaint = _find(r"\b(c\d{4})\b", plain).upper()
         if complaint:

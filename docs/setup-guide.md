@@ -14,7 +14,8 @@ This guide follows the setup of the demo in the order it really happened, up to 
 | 11. Google sign-in, limits, MCP and Model Armor | A page that anyone may open safely | Live since December 24, with [these commands](go-live.md) |
 | 12. GitHub link | [Each change goes live by itself](automatic-deploy.md), with no stored key | The pipeline is written. The link is not made yet |
 | 13. Railway database | [Made-up trains, PNRs and fares in Firestore](railway-data.md) | Written. Not loaded yet |
-| 14. Production | The released version, after an approval | Not done yet |
+| 14. Fare model | [Our own model, trained and registered in MLflow](machine-learning.md) | Written and tested. Not on Google Cloud yet |
+| 15. Production | The released version, after an approval | Not done yet |
 
 ## Step 1: Create the project (done)
 

@@ -1,6 +1,6 @@
 # Railway assistant on Google Cloud (demo)
 
-A supervisor agent sends each question to one of four specialists: PNR, tickets, train status and food complaints. Their 16 tools sit on an MCP server inside the same container. Every train, ticket and passenger is made up.
+A supervisor agent sends each question to a specialist: PNR, tickets, train status, food complaints or fares. Their 17 tools sit on an MCP server inside the same container. Every train, ticket and passenger is made up.
 
 It runs in two ways:
 
@@ -15,6 +15,7 @@ It runs in two ways:
 - [Change it from VS Code](docs/change-from-vs-code.md): one small change, from your PC to the released app.
 - [Automatic deploy](docs/automatic-deploy.md): how each change goes live by itself, and who can do it.
 - [Railway data](docs/railway-data.md): the made-up database, and how a real system would take its place.
+- [Our own models](docs/machine-learning.md): training, MLflow, the registry, and how a version goes live.
 - [Terraform and Kubernetes](docs/terraform-and-kubernetes.md): the same setup from files.
 - [Plan](docs/google-cloud-plan.md): what replaces what, running cost and choices.
 
@@ -58,9 +59,11 @@ Python 3.12, from this folder:
 | --- | --- |
 | `railway/` | The agents, the MCP server with the tools, the made-up data and where it is read from, safety checks, stand-in model and tracing |
 | `web/` | The test page, its API, Google sign-in, the limits and the public MCP server |
+| `services/` | Our own models, each a small private service. Today: the fare model |
+| `training/` | How the models are trained, tested, and registered in MLflow. It runs on a PC only |
 | `gateway/` | What API Gateway lets through, with API keys and its own limit |
 | `k8s/` | The same container on GKE. Files only, never run |
-| `evals/` | 33 questions, and the scores that a release must reach |
+| `evals/` | 37 questions, and the scores that a release must reach |
 | `tests/` | Tests. They cannot reach the internet, so they cannot cost money |
 | `infra/` | Terraform for the Google Cloud project |
 | `deploy/` | Cloud Run settings for staging and production |
@@ -90,7 +93,7 @@ On your own computer, a marked stand-in takes the place of Google sign-in. It wo
 
 ## The public MCP server
 
-Any MCP client can use the 16 railway tools at `/mcp`, after Google sign-in through OAuth. FastMCP gives each client a token made for this server alone and keeps Google's token to itself, encrypted in Firestore. These tools never call Gemini. Each person has 100 calls a day.
+Any MCP client can use the railway tools at `/mcp`, after Google sign-in through OAuth. FastMCP gives each client a token made for this server alone and keeps Google's token to itself, encrypted in Firestore. These tools never call Gemini. Each person has 100 calls a day.
 
 A booking, change or cancellation is only prepared there. The person confirms it on the demo page, so no outside AI can do it for them.
 
@@ -105,6 +108,7 @@ A part is off until its setting exists. The sign-in, scrambling, daily counts an
 | Google sign-in | `RAILWAY_GOOGLE_CLIENT_ID` |
 | Scrambling account numbers, and tokens for MCP clients | Secret `railway-signing-key` |
 | Railway data from Firestore | `RAILWAY_DATA=firestore`, after [loading it](docs/railway-data.md) |
+| Fare agent | `RAILWAY_FARE_URL`, the address of the [fare model](docs/machine-learning.md) |
 | Daily counts | A Firestore database in the project |
 | Gemini | `RAILWAY_MODEL=gemini-3.5-flash-lite` |
 | Public MCP server | `RAILWAY_URL` with the app's own https address, and secret `google-oauth-client-secret` |

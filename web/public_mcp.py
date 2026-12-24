@@ -72,7 +72,7 @@ def build(url: str, auth, minute, daily) -> FastMCP:
         call.__annotations__ = {**{p.name: p.annotation for p in takes}, "return": dict}
         server.tool(call, annotations=ToolAnnotations(readOnlyHint=not changes, destructiveHint=False, openWorldHint=False))
 
-    for _, names in agents.SPECIALISTS.values():
+    for _, names in agents.team().values():
         for name in names:
             offer(name)
     return server

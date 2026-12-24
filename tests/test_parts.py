@@ -53,12 +53,12 @@ def ask(assistant, *lines, session="s"):
 
 
 # MCP
-def test_the_server_offers_sixteen_tools_and_keeps_the_confirm_tool_from_the_agents():
+def test_the_server_offers_seventeen_tools_and_keeps_the_confirm_tool_from_the_agents():
     async def names():
         async with Client(mcp_server.start()) as client:
             return {tool.name for tool in (await client.list_tools()).tools}
     offered = [name for _, names_ in agents.SPECIALISTS.values() for name in names_]
-    assert len(offered) == 16 and asyncio.run(names()) - set(offered) == {"confirm_change"}
+    assert len(offered) == 17 and asyncio.run(names()) - set(offered) == {"confirm_change"}
 
 
 def test_tools_really_go_through_the_server(monkeypatch):
@@ -198,7 +198,7 @@ def test_the_app_runs_without_secrets_and_never_shows_them(monkeypatch, tmp_path
     after = client.get("/api/parts", headers=STAFF)
     assert after.json()["langfuse"]["on"] and after.json()["secrets"]["langfuse-secret-key"]
     assert "lf-example" not in after.text
-    assert len(after.json()["mcp"]["tools"]) == 16
+    assert len(after.json()["mcp"]["tools"]) == 17
 
 
 # Langfuse

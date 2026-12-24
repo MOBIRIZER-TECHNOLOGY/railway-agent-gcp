@@ -55,7 +55,7 @@ def test_requests_to_gemini_are_well_formed(monkeypatch):
     assert [s["calls"] for s in reply.steps] == ["pnr_agent", "check_pnr_status"]
     first = seen[0]
     assert first["generationConfig"]["thinkingConfig"] == {"thinking_level": "LOW"}
-    assert len(first["tools"][0]["functionDeclarations"]) == 4
+    assert len(first["tools"][0]["functionDeclarations"]) == 5
 
 
 def test_the_cloud_settings_point_at_google_cloud(monkeypatch):

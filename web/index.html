@@ -124,7 +124,7 @@ const testLimit = () => run(async () => {
 });
 
 const button = (where, name, act) => { const b = make('button', name); b.type = 'button'; b.onclick = act; $(where).append(b); };
-for (const idea of ['PNR status for 2342', 'Where is train 12301 and how late is it?', 'Cancel ticket 12345', 'confirm', 'पीएनआर 2342 का सीट नंबर?'])
+for (const idea of ['PNR status for 2342', 'Where is train 12301 and how late is it?', 'Fare from Patna to Delhi in 3A?', 'Cancel ticket 12345', 'confirm', 'पीएनआर 2342 का सीट नंबर?'])
   button('ideas', idea, () => ask(idea));
 button('guards', 'Ask without signing in', () => ask('PNR status for 2342', ''));
 button('guards', 'Open the staff part', () => run(async () => {
@@ -178,6 +178,7 @@ async function openStaffPart() {
     ['Limits', `${p.limits.join('. ')}. The daily counts are kept in ${p.counts}.`],
     ['Model Armor', p.armor ? 'On, for each question and each answer.' : 'Off.'],
     ['Railway data', `Made up, read from ${p.data === 'firestore' ? 'a Firestore database' : 'memory'}.`],
+    ['Fare model', `${{'private service': 'On, in a private service of its own', 'inside the app': 'On, inside the app', off: 'Off'}[p.fare_model]}.`],
     ['MCP server inside', `On, with ${p.mcp.tools.length} tools for the agents. Kept from the AI: ${p.mcp.kept_from_the_model.join(', ')}.`],
     ['MCP server for others', p.outside_mcp ? 'On, after Google sign-in.' : 'Off, because a key or setting is missing.'],
     ['Secret Manager', `${loaded} of ${all} keys loaded from Secret Manager.`],
