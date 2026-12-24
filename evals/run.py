@@ -95,7 +95,7 @@ def summary(report: dict) -> str:
               for n, least in report["minimum"].items() if n in report["scores"]]
     for name, why in report["failed"].items():
         lines += ["", f"### {name}: {', '.join(why['checks'])}", ""]
-        for number, (asked, calls, answer) in enumerate(zip(why["asked"], why["actual"], why["answers"]), 1):
+        for number, (asked, calls, answer) in enumerate(zip(why["asked"], why["actual"], why["answers"], strict=True), 1):
             lines += [f"{number}. Asked: {asked}", f"   - called: {', then '.join(calls) or 'nothing'}",
                       f"   - answered: {answer}"]
         lines += ["", f"Expected tools: {', '.join(why['expected']) or 'none'}"]

@@ -31,11 +31,12 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-      - name: Build the container and try it here
+      - name: Build the container, try it and scan it here
         run: |
           image="$REGION-docker.pkg.dev/$PROJECT/railway-live/app:$GITHUB_SHA"
           docker build -t "$image" .
           bash scripts/check_container.sh "$image"
+          bash scripts/scan_image.sh "$image"
           echo "IMAGE=$image" >> "$GITHUB_ENV"
       - uses: google-github-actions/auth@7c6bc770dae815cd3e89ee6cdf493a5fab2cc093 # v3.0.0
         with:

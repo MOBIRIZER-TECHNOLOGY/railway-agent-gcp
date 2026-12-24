@@ -48,6 +48,7 @@ jobs:
           gcloud auth configure-docker "$REGION-docker.pkg.dev" --quiet
           docker build -t "$image:$GITHUB_SHA" .
           bash scripts/check_container.sh "$image:$GITHUB_SHA"
+          bash scripts/scan_image.sh "$image:$GITHUB_SHA"
           docker push "$image:$GITHUB_SHA"
           exact=$(docker inspect --format '{{index .RepoDigests 0}}' "$image:$GITHUB_SHA")
           gcloud deploy releases create "r-${GITHUB_SHA::7}-$GITHUB_RUN_NUMBER" \

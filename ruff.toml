@@ -1,0 +1,8 @@
+line-length = 130
+target-version = "py312"
+[lint]
+select = ["E", "F", "W", "I", "B", "S", "UP", "SIM", "ASYNC", "C4", "RUF"]
+[lint.flake8-bugbear]
+extend-immutable-calls = ["fastapi.Depends", "fastapi.Header", "fastapi.Cookie"]
+[lint.per-file-ignores]
+"tests/*" = ["S101", "S105", "S106"] # tests use assert, and made-up keys

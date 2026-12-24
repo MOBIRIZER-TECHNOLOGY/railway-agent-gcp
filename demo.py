@@ -23,7 +23,7 @@ async def main() -> None:
     print(f"Model: {assistant.model}. All data is made up.\n")
     lines = iter(SAMPLE)
     while True:
-        text = input("You: ") if chat else next(lines, "exit")
+        text = await asyncio.to_thread(input, "You: ") if chat else next(lines, "exit")
         if text.strip().lower() == "exit":
             return
         if not chat:

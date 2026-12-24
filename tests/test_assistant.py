@@ -82,7 +82,7 @@ def test_a_stuck_model_is_stopped():
             yield LlmResponse(content=types.Content(role="model", parts=[
                 types.Part(function_call=types.FunctionCall(name="pnr_agent", args={"request": "again"}))]))
 
-    with pytest.raises(Exception, match="(?i)limit|exceed"):
+    with pytest.raises(Exception, match=r"(?i)limit|exceed"):
         talk(Assistant(Stuck()), "PNR status for 2342")
 
 

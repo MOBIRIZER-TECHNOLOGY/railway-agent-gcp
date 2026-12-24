@@ -71,7 +71,7 @@ class LangfuseExporter(OTLPSpanExporter):
         price = PRICE.get(span.attributes.get("gen_ai.request.model", ""))
         tokens = [span.attributes.get(f"gen_ai.usage.{way}_tokens") for way in ("input", "output")]
         if price and None not in tokens:
-            cost = {way: count * each / 1e6 for way, count, each in zip(("input", "output"), tokens, price)}
+            cost = {way: count * each / 1e6 for way, count, each in zip(("input", "output"), tokens, price, strict=True)}
             extra["langfuse.observation.cost_details"] = json.dumps(cost)
         if span.parent is None:
             words = _words.pop(trace.format_trace_id(span.context.trace_id), {})

@@ -11,8 +11,11 @@ from fastmcp import FastMCP
 from fastmcp.exceptions import ToolError
 from fastmcp.server.auth.providers.google import GoogleProvider
 from fastmcp.server.dependencies import get_access_token
-from key_value.aio.stores.firestore import (FirestoreStore, FirestoreV1CollectionSanitizationStrategy,
-                                            FirestoreV1KeySanitizationStrategy)
+from key_value.aio.stores.firestore import (
+    FirestoreStore,
+    FirestoreV1CollectionSanitizationStrategy,
+    FirestoreV1KeySanitizationStrategy,
+)
 from key_value.aio.wrappers.encryption import FernetEncryptionWrapper
 from mcp.types import ToolAnnotations
 

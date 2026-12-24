@@ -138,7 +138,7 @@ def waiting(chat: str, staff: bool = False) -> list[dict[str, str]]:
     for owner, rest in list(_chats.items()):
         for change_id, change in list(rest["changes"].items()):
             mine = owner == chat and not change.get("asked")
-            if now - change["at"] < CHANGE_LIVES_SECONDS and (mine or staff and change.get("asked")):
+            if now - change["at"] < CHANGE_LIVES_SECONDS and (mine or (staff and change.get("asked"))):
                 found.append({"id": change_id, "summary": change["summary"], "whose": "yours" if mine else "a visitor's"})
     return found
 

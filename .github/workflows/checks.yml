@@ -24,6 +24,8 @@ jobs:
           python-version: "3.12"
           cache: pip
       - run: python -m pip install -r requirements-dev.txt
+      - name: Read the code for mistakes and unsafe habits
+        run: python -m ruff check .
       - run: python -m pytest -q
       - name: Evaluate the agents with the stand-in model
         env:
@@ -36,7 +38,7 @@ jobs:
           fi
       - if: always()
         run: test -f reports/summary.md && cat reports/summary.md >> "$GITHUB_STEP_SUMMARY"
-      - name: Scan the code and its packages
+      - name: Look for unsafe code and for packages with known holes
         run: |
           python -m bandit -q -r railway web -ll
           python -m pip_audit -r requirements.txt
@@ -50,6 +52,43 @@ jobs:
           persist-credentials: false
       - run: docker build -t railway-demo .
       - run: bash scripts/check_container.sh railway-demo
+      - name: Scan the image
+        run: bash scripts/scan_image.sh railway-demo
+  code-analysis:
+    name: Static code analysis
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: github/codeql-action/init@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
+        with:
+          languages: python, javascript-typescript, actions
+          queries: security-extended
+      - uses: github/codeql-action/analyze@536ab0cf61cdc964bbc218ac93b5274e7c297b2c # v4.39.7
+        with:
+          upload: never # the next step stops the pipeline instead, so no extra rights are needed
+          output: ${{ runner.temp }}/codeql
+      - name: Stop on any finding
+        run: |
+          jq -r '.runs[].results[] | "\(.ruleId): \(.locations[0].physicalLocation.artifactLocation.uri):\(.locations[0].physicalLocation.region.startLine // 1) \(.message.text)"' \
+            "$RUNNER_TEMP"/codeql/*.sarif | tee findings.txt
+          test ! -s findings.txt
+  secrets:
+    name: No key in the code or its history
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - name: Look through every version of every file # gitleaks 8.30.1
+        run: |
+          docker run --rm --network none -v "$PWD:/repo:ro" \
+            zricethezav/gitleaks@sha256:c00b6bd0aeb3071cbcb79009cb16a60dd9e0a7c60e2be9ab65d25e6bc8abbb7f \
+            git /repo --no-banner --redact
   infrastructure:
     name: Google Cloud setup files are valid
     runs-on: ubuntu-24.04
