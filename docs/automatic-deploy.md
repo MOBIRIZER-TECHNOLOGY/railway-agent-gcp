@@ -112,7 +112,7 @@ On GitHub, open **Settings > Secrets and variables > Actions > Variables** and a
 
 ## Prove that it works
 
-**What we saw on December 24, 2026:** one new example question on the page went from GitHub to the live app with no command typed. Stopping a bad change has not been tried with the link on yet. To try both yourself:
+**What we saw on December 24, 2026:** one new example question on the page went from GitHub to the live app with no command typed. Later that day the code analysis found three weak spots in a new part, and the deploy did not start: the older version stayed up until they were fixed. To try both yourself:
 
 1. Open **Actions > Deploy > Run workflow**. The job **Put it live** should be green.
 2. Open the app's address followed by `/health`, and note the version.

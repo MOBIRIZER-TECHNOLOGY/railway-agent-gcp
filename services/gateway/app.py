@@ -54,8 +54,9 @@ def caller(request: Request) -> str:
     """Which of our apps is asking. Cloud Run has checked the pass before the request gets here."""
     parts = request.headers.get("authorization", "").split(".")
     try:
-        return json.loads(base64.urlsafe_b64decode(parts[1] + "=" * (-len(parts[1]) % 4)))["email"].split("@")[0]
-    except (IndexError, KeyError, ValueError):
+        name = json.loads(base64.urlsafe_b64decode(parts[1] + "=" * (-len(parts[1]) % 4)))["email"].split("@")[0]
+        return name.replace("\r", "").replace("\n", "")  # nobody may write lines of their own into the log
+    except (AttributeError, IndexError, KeyError, TypeError, ValueError):
         return "unknown"
 
 
@@ -97,8 +98,9 @@ def health() -> dict:
 @app.post("/{_:path}/models/{model}:generateContent")
 async def generate(model: str, request: Request) -> Response:
     who, began = caller(request), time.perf_counter()
-    chosen = json.loads(os.getenv("GATEWAY_SWAP", "{}")).get(model, model)
-    if chosen not in PRICES:
+    wanted = json.loads(os.getenv("GATEWAY_SWAP", "{}")).get(model, model)
+    chosen = next((known for known in PRICES if known == wanted), None)  # our own list's word, never the caller's
+    if not chosen:
         return refuse(400, "This model is not on the gateway's list.")
     body = await request.body()
     if len(body) > MOST_BYTES:
@@ -117,7 +119,7 @@ async def generate(model: str, request: Request) -> Response:
     dollars = (given * PRICES[chosen][0] + made * PRICES[chosen][1]) / 1e6
     for name, value in (("calls", 1), ("tokens_in", given), ("tokens_out", made), ("dollars", dollars)):
         today[name] += value
-    log.info(json.dumps({"caller": who, "asked_for": model, "model": chosen, "status": answer.status_code,
+    log.info(json.dumps({"caller": who, "model": chosen, "switched": chosen != model, "status": answer.status_code,
                          "tokens_in": given, "tokens_out": made, "dollars": round(dollars, 6),
                          "milliseconds": round((time.perf_counter() - began) * 1000)}))
     return Response(answer.content, answer.status_code, {"x-gateway-model": chosen}, "application/json")
