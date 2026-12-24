@@ -12,7 +12,7 @@ This guide follows the setup of the demo in the order it really happened, up to 
 | 8 and 9 | The first version on Cloud Run, privately, with a first real answer | Done |
 | 10. Full test on Gemini | All questions on the real AI model | Passed at the second run, with 33 questions. [The result](how-it-works.md#the-test-on-real-gemini) |
 | 11. Google sign-in, limits, MCP and Model Armor | A page that anyone may open safely | Live since December 24, with [these commands](go-live.md) |
-| 12. GitHub link | [Each change goes live by itself](automatic-deploy.md), with no stored key | Google's side is ready since December 24. The four variables on GitHub are left |
+| 12. GitHub link | [Each change goes live by itself](automatic-deploy.md), with no stored key | Working since December 24. The first change went live by itself, after every check passed |
 | 13. Railway database | [Made-up trains, PNRs and fares in Firestore](railway-data.md) | Loaded, and in use since December 24 |
 | 14. Fare model | [Our own model, trained and registered in MLflow](machine-learning.md) | Written and tested. Not on Google Cloud yet |
 | 15. BERT router | [Our own small language model that picks the agent](machine-learning.md#the-bert-router), and one small training job on Google | Written. The real training has not run yet |
