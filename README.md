@@ -14,6 +14,7 @@ It runs in two ways:
 - [How it works](docs/how-it-works.md): where sign-in, limits, keys, security and MCP sit, with a picture.
 - [Change it from VS Code](docs/change-from-vs-code.md): one small change, from your PC to the released app.
 - [Automatic deploy](docs/automatic-deploy.md): how each change goes live by itself, and who can do it.
+- [From a Jira story to a pull request](docs/jira-ai-dev.md): a label on a ticket, and an AI developer writes the change for you to merge.
 - [Railway data](docs/railway-data.md): the made-up database, and how a real system would take its place.
 - [Our own models](docs/machine-learning.md): training, MLflow, the registry, and how a version goes live.
 - [LLM gateway](docs/llm-gateway.md): one door in front of Gemini, with a budget, a log and a switch of models.
@@ -70,7 +71,7 @@ Python 3.12, from this folder:
 | `tests/` | Tests. They cannot reach the internet, so they cannot cost money |
 | `infra/` | Terraform for the Google Cloud project |
 | `deploy/` | Cloud Run settings for staging and production |
-| `.github/workflows/` | `checks.yml` tests every change. `deploy.yml` puts a change on `main` live. `release.yml` is started by hand |
+| `.github/workflows/` | `checks.yml` tests every change. `deploy.yml` puts a change on `main` live. `release.yml` is started by hand. `ai-dev.yml` turns a Jira story into a pull request |
 
 Four rules are kept in code, not left to the model:
 
