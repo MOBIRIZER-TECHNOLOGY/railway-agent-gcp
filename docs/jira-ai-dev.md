@@ -1,10 +1,11 @@
 # From a Jira story to a pull request
 
-Someone puts the label `ai-dev` on a Jira story in **To Do**. Minutes later the story has a link to a reviewed pull request. A person reads it and merges it.
+Someone puts the label `ai-dev` on a Jira story in **To Do**, or writes a comment that begins with `@ai-dev`. Minutes later the story has a link to a reviewed pull request. A person reads it and merges it.
 
 ```mermaid
 flowchart TD
     A[Story in To Do gets the label ai-dev] --> B[Jira Automation sends the ticket's key to GitHub]
+    A2["A comment begins with @ai-dev"] --> B
     B --> C{Branch or pull request already there?}
     C -- yes --> X[Stop, nothing to do]
     C -- no --> D[Read the ticket from Jira]
@@ -34,6 +35,21 @@ flowchart TD
 
 **When is the pull request a draft?** When the review found a problem, or a test failed.
 
+## Start it with a comment
+
+```text
+@ai-dev please also keep a delay of exactly 60 minutes as 1 h 0 min
+```
+
+- **What it does:** it starts the same flow without the label, on any ticket that isn't done. The words after `@ai-dev` go to the agent with the ticket, and count more than the older description.
+- **The readiness check stays.** The comment may bring what the ticket lacks, such as acceptance criteria.
+- **Who may start it:** only the people on the list `JIRA_STARTERS`. With an empty list nobody can, because more people can comment on a ticket than should start an agent.
+- **It can't start itself.** A comment must begin with the tag, and the flow breaks every @ in its own comments. This holds even when it writes with your own account.
+- **The words stay private.** Jira sends only the comment's number. The workflow reads the words from Jira and prints neither them nor the author's name.
+- **One pull request for each ticket.** If there is a branch already, the flow answers so on the ticket and starts nothing.
+
+**Why a word and not a Jira user?** It works at once, and it needs no extra account. If you add a Jira user called ai-dev later, a real mention of that user passes the workflow's check too. The rule then needs that user's mention in its condition.
+
 ## What keeps it safe
 
 - **Ticket text is only data.** It goes to the agent through its input, never into a command. The agents can't run commands or open web pages.
@@ -56,15 +72,19 @@ flowchart TD
 | `JIRA_EMAIL` | the account that owns the Jira token | your Atlassian profile |
 | `JIRA_TOKEN` | an API token **with scopes**: `read:jira-work` and `write:jira-work` | [Atlassian API tokens](https://id.atlassian.com/manage-profile/security/api-tokens) |
 
+For starting with a comment, add a fifth secret, `JIRA_STARTERS`: the Atlassian account IDs of the people who may do it, with commas between them. Your own ID is the last part of the address when you open your Jira profile.
+
 Two variables are there if you need them: `JIRA_TYPES` (such as `Story,Task`) for other ticket types, and `AI_DEV_MODEL` (such as `sonnet`) to choose the model.
 
 ### 2. A token that lets Jira start the workflow
 
 GitHub > **Settings > Developer settings > Fine-grained tokens**. Choose only this repository, and one permission: **Actions: Read and write**. It can start workflows, but it can't change code.
 
-### 3. The rule in Jira
+### 3. The rules in Jira
 
 **Project settings > Automation > Create rule.** The names on the screen may differ a little.
+
+#### The label rule
 
 1. **When: Field value changed**
    - Fields: **Labels**, **Assignee**, **Status** and **Description**
@@ -86,7 +106,21 @@ GitHub > **Settings > Developer settings > Fine-grained tokens**. Choose only th
    {"ref": "main", "inputs": {"key": "{{issue.key}}"}}
    ```
 
-Jira sends only the key. The workflow reads the description itself, so it always has the latest words, and the words stay out of the public log.
+#### The comment rule
+
+1. **When: Work item commented**
+   - Comment type: **Comment is the main action**
+2. **If: Smart values condition**
+   - First value: `{{comment.body}}`
+   - Condition: **Starts with**
+   - Second value: `@ai-dev`
+3. **Then: Send web request**, with the same URL, method and headers as above, and this body:
+
+   ```json
+   {"ref": "main", "inputs": {"key": "{{issue.key}}", "comment": "{{comment.id}}"}}
+   ```
+
+Jira sends only the key, and for a comment its number. The workflow reads the description itself, so it always has the latest words, and the words stay out of the public log.
 
 ## Try it
 
@@ -105,6 +139,6 @@ Acceptance criteria
 - Each of these has a test
 ```
 
-- **To try a ticket again** before it has a branch, change its description, or use **Actions > AI developer > Run workflow** with its key.
+- **To try a ticket again** before it has a branch, change its description, tag the agent in a new comment, or use **Actions > AI developer > Run workflow** with its key.
 - **To start over** after a pull request, close it and delete its branch first.
 - **On the pull request**, press **Approve workflows to run**. GitHub holds back the full checks on a robot's pull request until a person does this.

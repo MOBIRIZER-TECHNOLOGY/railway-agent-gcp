@@ -19,6 +19,8 @@ class Ticket:
     labels: list[str] = field(default_factory=list)
     assignee: str = ""
     blocked_by: list[str] = field(default_factory=list)
+    done: bool = False
+    request: str = ""  # what a person asked for in the comment that started the run
 
 
 def read(key: str) -> Ticket:
@@ -29,11 +31,21 @@ def read(key: str) -> Ticket:
         key=key, type=row["issuetype"]["name"], status=row["status"]["name"], summary=row["summary"],
         description=text(row["description"] or {}).strip(), labels=row["labels"],
         assignee=(row["assignee"] or {}).get("displayName", ""),
+        done=row["status"]["statusCategory"]["key"] == "done",
         blocked_by=[t["key"] for t in waits_for if t["fields"]["status"]["statusCategory"]["key"] != "done"])
 
 
+def read_comment(key: str, number: str) -> tuple[str, str]:
+    """The account ID of the person who wrote one comment, and its words."""
+    row = _call(f"{key}/comment/{int(number)}")
+    return row["author"]["accountId"], text(row["body"])
+
+
 def comment(key: str, *parts: str | list[str]) -> None:
-    """Writes text as paragraphs and lists as bullet points, but never the same comment twice in a row."""
+    """Writes text as paragraphs and lists as bullet points, but never the same comment twice in a row.
+
+    An @ gets an invisible mark behind it, so that no comment of ours can start the flow again.
+    """
     body = {"type": "doc", "version": 1, "content": [_bullets(p) if isinstance(p, list) else _paragraph(p) for p in parts]}
     newest = _call(f"{key}/comment?orderBy=-created&maxResults=1")["comments"]
     if newest and text(newest[0]["body"]) == text(body):
@@ -57,7 +69,7 @@ def text(node: dict) -> str:
 
 def _paragraph(words: str) -> dict:
     """A web address inside the words becomes a link."""
-    pieces = [p for p in re.split(r"(https://\S+)", words) if p]
+    pieces = [p for p in re.split(r"(https://\S+)", words.replace("@", "@\u200b")) if p]
     return {"type": "paragraph", "content": [
         {"type": "text", "text": p} | ({"marks": [{"type": "link", "attrs": {"href": p}}]} if p.startswith("https://") else {})
         for p in pieces]}

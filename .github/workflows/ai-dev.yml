@@ -9,12 +9,16 @@ on:
         description: The key of the Jira ticket, such as KAN-12
         required: true
         type: string
+      comment:
+        description: The number of the comment that tagged the agent. Leave it empty for a ticket with the label
+        type: string
 permissions: {}
 concurrency: # the same ticket waits for itself, so the second run sees the branch of the first
   group: ai-dev-${{ inputs.key }}
   cancel-in-progress: false
 env:
   KEY: ${{ inputs.key }}
+  COMMENT: ${{ inputs.comment }} # its number only. The words stay in Jira
   BRANCH: ai-dev/${{ inputs.key }}
   RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
 jobs:
@@ -39,6 +43,7 @@ jobs:
           GH_REPO: ${{ github.repository }}
         run: |
           [[ "$KEY" =~ ^[A-Z][A-Z0-9_]+-[0-9]+$ ]] || { echo "That is not a Jira key"; exit 1; }
+          [[ "$COMMENT" =~ ^[0-9]*$ ]] || { echo "That is not the number of a comment"; exit 1; }
           branches=$(gh api "repos/$GH_REPO/git/matching-refs/heads/$BRANCH" | jq --arg ref "refs/heads/$BRANCH" '[.[] | select(.ref == $ref)] | length')
           pulls=$(gh pr list --head "$BRANCH" --state all --json state,isCrossRepository \
             | jq '[.[] | select(.state != "CLOSED" and (.isCrossRepository | not))] | length')
@@ -51,8 +56,17 @@ jobs:
           JIRA_URL: ${{ secrets.JIRA_URL }}
           JIRA_EMAIL: ${{ secrets.JIRA_EMAIL }}
           JIRA_TOKEN: ${{ secrets.JIRA_TOKEN }}
+          JIRA_STARTERS: ${{ secrets.JIRA_STARTERS }}
           JIRA_TYPES: ${{ vars.JIRA_TYPES }}
         run: python3 .github/ai-dev/ticket.py check
+      - name: Answer the comment if the ticket already has a branch
+        if: inputs.comment != '' && steps.first.outputs.new != 'true'
+        env:
+          JIRA_URL: ${{ secrets.JIRA_URL }}
+          JIRA_EMAIL: ${{ secrets.JIRA_EMAIL }}
+          JIRA_TOKEN: ${{ secrets.JIRA_TOKEN }}
+          JIRA_STARTERS: ${{ secrets.JIRA_STARTERS }}
+        run: python3 .github/ai-dev/ticket.py say-exists
   change:
     name: Write the change and review it
     needs: ticket
@@ -77,6 +91,7 @@ jobs:
           JIRA_URL: ${{ secrets.JIRA_URL }}
           JIRA_EMAIL: ${{ secrets.JIRA_EMAIL }}
           JIRA_TOKEN: ${{ secrets.JIRA_TOKEN }}
+          JIRA_STARTERS: ${{ secrets.JIRA_STARTERS }}
         run: python3 .github/ai-dev/ticket.py read
       - name: Write the change
         id: code

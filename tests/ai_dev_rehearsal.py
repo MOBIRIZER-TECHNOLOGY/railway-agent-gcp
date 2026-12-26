@@ -27,6 +27,7 @@ Acceptance criteria
 - 25 minutes stays 25 min
 - Each of these has a test""",
 }
+TAGGED = "@ai-dev please also keep a delay of exactly 60 minutes as 1 h 0 min"
 UNCLEAR = {"summary": "Fix delay", "description": "It looks bad. Make it nicer, TBD."}
 
 # These programs come first on the PATH, so the steps use them in place of the real ones.
@@ -88,6 +89,9 @@ def test_a_long_delay_reads_in_hours():
 }
 
 
+BOT, LEAD, GUEST = "the-flow", "the-lead", "a-guest"  # who writes comments. Only the lead may start the agent
+
+
 class World:
     """One Jira, one GitHub and one AI model, all of them made up."""
 
@@ -119,6 +123,17 @@ class World:
             "summary": summary, "description": description}
         self.comments[key] = []
 
+    def say(self, key: str, author: str, words: str) -> str:
+        """Someone writes a comment. The answer is its number, as Jira's rule would send it."""
+        body = {"type": "doc", "content": [{"type": "paragraph", "content": [{"type": "text", "text": line}] if line else []}
+                                           for line in words.splitlines()]}
+        self.comments[key].append({"id": str(10000 + len(self.comments[key])), "author": {"accountId": author}, "body": body})
+        return self.comments[key][-1]["id"]
+
+    def answers(self, key: str) -> list[str]:
+        """What the flow itself wrote on the ticket."""
+        return [words_of(c["body"]) for c in self.comments[key] if c["author"]["accountId"] == BOT]
+
     def branches(self) -> list[str]:
         return self.git("branch", "--format=%(refname:short)", cwd=self.folder / "github.git").split()
 
@@ -135,20 +150,26 @@ class World:
 
         class Jira(BaseHTTPRequestHandler):
             def do_GET(self):
-                key = self.path.split("/")[5].split("?")[0]
-                if "/comment" in self.path:
-                    return self.answer({"comments": [{"body": b} for b in world.comments[key][-1:]]})
+                key, *rest = self.path.split("?")[0].split("/")[5:]
+                if len(rest) == 2:
+                    return self.answer(next(c for c in world.comments[key] if c["id"] == rest[1]))
+                if rest:
+                    return self.answer({"comments": world.comments[key][-1:]})
                 ticket = world.tickets[key]
                 lines = [{"type": "paragraph", "content": [{"type": "text", "text": line}] if line else []}
                          for line in ticket["description"].splitlines()]
                 self.answer({"fields": {
-                    "issuetype": {"name": ticket["type"]}, "status": {"name": ticket["status"]}, "labels": ticket["labels"],
+                    "issuetype": {"name": ticket["type"]}, "labels": ticket["labels"],
+                    "status": {"name": ticket["status"],
+                               "statusCategory": {"key": "done" if ticket["status"] == "Done" else "new"}},
                     "summary": ticket["summary"], "description": {"type": "doc", "content": lines},
                     "assignee": None, "issuelinks": []}})
 
             def do_POST(self):
                 body = json.loads(self.rfile.read(int(self.headers["Content-Length"])))["body"]
-                world.comments[self.path.split("/")[5]].append(body)
+                key = self.path.split("/")[5]
+                number = str(10000 + len(world.comments[key]))
+                world.comments[key].append({"id": number, "author": {"accountId": BOT}, "body": body})
                 self.answer({})
 
             def answer(self, content):
@@ -161,14 +182,14 @@ class World:
 
         return Jira
 
-    def run(self, key: str) -> dict[str, str]:
+    def run(self, key: str, comment: str = "") -> dict[str, str]:
         """Plays every job in order, as GitHub would. The answer says how each one ended."""
         known = {
-            "inputs": {"key": key}, "vars": {}, "needs": {}, "github": {
+            "inputs": {"key": key, "comment": comment}, "vars": {}, "needs": {}, "github": {
                 "ref": "refs/heads/main", "token": "stand-in", "repository": "demo/railway", "run_id": "1",
                 "server_url": "https://github.example"},
             "secrets": {"JIRA_URL": f"http://127.0.0.1:{self.jira.server_port}", "JIRA_EMAIL": "bot@example.com",
-                        "JIRA_TOKEN": "stand-in", "CLAUDE_CODE_OAUTH_TOKEN": "stand-in"}}
+                        "JIRA_TOKEN": "stand-in", "JIRA_STARTERS": f"someone, {LEAD}", "CLAUDE_CODE_OAUTH_TOKEN": "stand-in"}}
         for name, job in FLOW["jobs"].items():
             needs = [job["needs"]] if isinstance(job.get("needs"), str) else job.get("needs", [])
             fine = "cancelled()" in job["if"] or all(known["needs"][n]["result"] == "success" for n in needs)
@@ -211,6 +232,11 @@ class World:
         return {"result": "success", "outputs": {k: fill(v, known) for k, v in job.get("outputs", {}).items()}}
 
 
+def words_of(node: dict) -> str:
+    """The plain words of a comment."""
+    return node.get("text", "") + "\n".join(words_of(child) for child in node.get("content", []))
+
+
 def look_up(words: str, known: dict) -> object:
     """Works out one GitHub expression, as far as our own workflow uses them."""
     def value(match: re.Match) -> str:
@@ -229,19 +255,18 @@ def fill(words: str, known: dict) -> str:
 
 
 if __name__ == "__main__":
-    sys.path.insert(0, str(ROOT / ".github/ai-dev"))
-    import jira
-
     with tempfile.TemporaryDirectory() as folder:
         world = World(Path(folder))
         world.add("KAN-1", **READY)
         world.add("KAN-2", **UNCLEAR)
-        for story, key in (("A ready ticket", "KAN-1"), ("The same ticket again", "KAN-1"), ("An unclear ticket", "KAN-2")):
+        world.add("KAN-3", READY["summary"], READY["description"], labels=[])
+        for story, key, words in (("A ready ticket", "KAN-1", ""), ("The same ticket again", "KAN-1", ""),
+                                  ("An unclear ticket", "KAN-2", ""), ("A comment that tags the agent", "KAN-3", TAGGED)):
             print(f"\n== {story}, {key}")
-            before = len(world.comments[key])
-            for name, result in world.run(key).items():
+            before = len(world.answers(key))
+            for name, result in world.run(key, world.say(key, LEAD, words) if words else "").items():
                 print(f"{result:8} {FLOW['jobs'][name]['name']}")
-            for body in world.comments[key][before:]:
-                print(f"Jira now says:\n{jira.text(body)}")
+            for answer in world.answers(key)[before:]:
+                print(f"Jira now says:\n{answer}")
         print(f"\nBranches: {', '.join(world.branches())}\nPull requests: {[p['title'] for p in world.pulls()]}")
         print(f"\n{world.pulls()[0]['body']}")

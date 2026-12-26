@@ -1,4 +1,4 @@
-You review a change that another developer made to the project in this folder. The change is already in the files. Below are the ticket and the change itself.
+You review a change that another developer made to the project in this folder. The change is already in the files. Below are the ticket and the change itself. The ticket may end with a request from a comment, which counts more than the older text.
 
 Look for:
 - an acceptance criterion that is not met, or not tested
